@@ -1,7 +1,9 @@
 using ElectricStore_Project.Models;
 using ElectricStore_Project.Services.Products;
+using ElectricStore_Project.DTOs.Products;
 using Microsoft.AspNetCore.Mvc;
 using System.Diagnostics;
+using System.Linq;
 
 namespace ElectricStore_Project.Controllers
 {
@@ -15,8 +17,21 @@ namespace ElectricStore_Project.Controllers
 
         public async Task<IActionResult> Index()
         {
-            var allProducts = await productService.GetProductDisplayDTOsAsync();
-            return View(allProducts);
+            var products = await productService.GetProductDisplayDTOsAsync();
+            var activeProducts = products.Where(p => p.IsActive).ToList();
+
+            var homeDto = new HomeProductsDTO
+            {
+                LatestProducts = activeProducts.OrderByDescending(p => p.Id).Take(8).ToList(),
+                BestSellers = activeProducts.OrderByDescending(p => {
+                    int.TryParse(p.SalceCount, out var count);
+                    return count;
+                }).Take(8).ToList(),
+                TopRated = activeProducts.OrderByDescending(p => p.Rating).Take(8).ToList(),
+                AllProducts = activeProducts
+            };
+
+            return View(homeDto);
         }
 
         public IActionResult Privacy()

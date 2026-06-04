@@ -117,23 +117,19 @@
                         </div>
                     </form>
 
-                    <!-- Authentication Block -->
                     <div class="d-flex align-items-center gap-2">
-                        @if (User.Identity != null && User.Identity.IsAuthenticated && User.IsInRole("Admin"))
+                        @if (User.Identity != null && User.Identity.IsAuthenticated)
                         {
                             <!-- Authenticated View -->
                             <a class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-2" asp-area="" asp-controller="User" asp-action="Information" style="font-size: 14.5px;">
                                 <i class="bi bi-person-circle fs-5"></i>(@User.Identity.Name)
                             </a>
-                            <a class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-2" asp-area="Admin" asp-controller="Home" asp-action="Index" style="font-size: 14.5px;">
-                                <i class="bi bi-person-circle fs-5"></i>ADMIN
-                            </a>
-                        }
-                        else if (User.Identity != null && User.Identity.IsAuthenticated && !User.IsInRole("Admin"))
-                        {
-                            <a class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-2" asp-area="" asp-controller="User" asp-action="Information" style="font-size: 14.5px;">
-                                <i class="bi bi-person-circle fs-5"></i>(@User.Identity.Name)
-                            </a>
+                            @if (User.IsInRole("Admin"))
+                            {
+                                <a class="btn btn-outline-primary rounded-pill px-3 py-2 fw-semibold d-flex align-items-center gap-2" asp-area="Admin" asp-controller="Home" asp-action="Index" style="font-size: 14.5px;">
+                                    <i class="bi bi-person-circle fs-5"></i>ADMIN
+                                </a>
+                            }
                         }
                         else
                         {

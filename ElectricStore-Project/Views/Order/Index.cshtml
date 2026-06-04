@@ -1,0 +1,569 @@
+@model IEnumerable<ElectricStore_Project.DTOs.Orders.OrderDisplayDTO>
+
+@{
+    ViewData["Title"] = "Đơn hàng đã mua";
+}
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"]</title>
+    <!-- Bootstrap CSS -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/css/bootstrap.min.css" />
+    <!-- Bootstrap Icons -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+    <style>
+        body {
+            background-color: #f0f2f5;
+            font-family: 'Inter', sans-serif;
+            color: #333333;
+            min-height: 100vh;
+        }
+
+        .profile-container {
+            max-width: 1100px;
+            margin-top: 40px;
+            margin-bottom: 40px;
+        }
+
+        /* Sidebar styling */
+        .sidebar-card {
+            background-color: transparent;
+            border: none;
+        }
+
+        .user-name-title {
+            font-size: 1.15rem;
+            font-weight: 700;
+            color: #202124;
+        }
+
+        .menu-list {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            margin-top: 20px;
+        }
+
+        .menu-item {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            text-decoration: none;
+            border-radius: 8px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            color: #5f6368;
+            transition: all 0.2s ease-in-out;
+            background-color: transparent;
+        }
+
+        .menu-item i {
+            font-size: 1.2rem;
+            margin-right: 12px;
+        }
+
+        /* Menu item active/hover styling according to customer request */
+        
+        /* 1. Đơn hàng đã mua (Active: Xanh lá, Hover: Xanh lá) */
+        .menu-item.active-green,
+        .menu-item.btn-green:hover {
+            background-color: #e6f4ea;
+            color: #137333;
+            font-weight: 600;
+        }
+
+        /* 2. Thông tin cá nhân (Active: Xanh dương, Hover: Xanh dương) */
+        .menu-item.active-blue,
+        .menu-item.btn-blue:hover {
+            background-color: #e8f0fe;
+            color: #1a73e8;
+            font-weight: 600;
+        }
+
+        /* 3. Mã giảm của bạn (Active: Vàng, Hover: Vàng) */
+        .menu-item.active-yellow,
+        .menu-item.btn-yellow:hover {
+            background-color: #fef7e0;
+            color: #b06000;
+            font-weight: 600;
+        }
+
+        /* Nút đăng xuất */
+        .btn-logout {
+            display: block;
+            width: 100%;
+            text-align: center;
+            padding: 10px;
+            margin-top: 25px;
+            background-color: #ffffff;
+            color: #ff5722;
+            border: 1px solid #ff5722;
+            border-radius: 8px;
+            font-weight: 600;
+            text-decoration: none;
+            transition: all 0.2s;
+        }
+
+        .btn-logout:hover {
+            background-color: #fbebe6;
+            color: #e64a19;
+            border-color: #e64a19;
+        }
+
+        /* Content area styling */
+        .content-title {
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #202124;
+            margin-bottom: 20px;
+        }
+
+        .info-card {
+            background-color: #ffffff;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(60,64,67, 0.1), 0 1px 2px rgba(60,64,67, 0.05);
+            margin-bottom: 20px;
+            border: none;
+        }
+
+        .card-sec-title {
+            font-size: 0.85rem;
+            font-weight: 700;
+            letter-spacing: 0.8px;
+            color: #5f6368;
+            margin-bottom: 16px;
+            text-transform: uppercase;
+        }
+
+        .edit-link {
+            color: #1a73e8;
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            margin-left: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .edit-link:hover {
+            text-decoration: underline;
+        }
+
+        .btn-add-address {
+            background-color: #ff5722;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            padding: 12px 32px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            transition: background-color 0.2s;
+        }
+
+        .btn-add-address:hover {
+            background-color: #e64a19;
+        }
+
+        .address-item {
+            padding: 12px 0;
+            border-bottom: 1px solid #f1f3f4;
+        }
+
+        .address-item:last-child {
+            border-bottom: none;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container my-4">
+    <!-- Accent Top Line -->
+    <div class="order-page-accent"></div>
+
+    <div class="row g-4">
+        <!-- LEFT SIDEBAR -->
+            <div class="col-12 col-md-4 col-lg-3">
+                <div class="sidebar-card">
+                <!-- User name -->
+                <div class="px-2 mb-3">
+                        <span class="user-name-title">Anh @ViewBag.UserName </span>
+                </div>
+
+                <!-- Navigation menu -->
+                <div class="menu-list">
+                    <!-- 1. Đơn hàng đã mua (Active: Xanh lá) -->
+                    <a href="#" class="menu-item btn-green active-green">
+                        <i class="bi bi-box-seam"></i>
+                        Đơn hàng đã mua
+                    </a>
+
+                    <!-- 2. Thông tin cá nhân (Active: Xanh dương ở trang Information) -->
+                    <a asp-area="" asp-controller="User" asp-action="Information" class="menu-item btn-blue">
+                        <i class="bi bi-person-badge"></i>
+                        Thông tin cá nhân
+                    </a>
+
+                    <!-- 3. Mã giảm của bạn (Active: Vàng ở trang Promotion) -->
+                    <a asp-area="" asp-controller="Promotion" asp-action="Index" class="menu-item btn-yellow">
+                        <i class="bi bi-percent"></i>
+                        Mã giảm của bạn
+                    </a>
+                </div>
+
+                <!-- Logout Button -->
+                <a asp-controller="User" asp-action="Logout" class="btn-logout">
+                    Đăng Xuất
+                </a>
+
+            </div>
+        </div>
+
+        <!-- RIGHT MAIN CONTENT AREA -->
+        <div class="col-lg-9">
+            <div class="main-content-card p-4 shadow-sm bg-white rounded-3">
+                <!-- Header with Date Selection -->
+                @* <div class="d-flex align-items-center justify-content-between flex-wrap gap-3 pb-3 border-bottom mb-4">
+                    <div class="d-flex align-items-center gap-2 flex-wrap">
+                        <h4 class="fw-bold text-dark mb-0">Đơn hàng đã mua</h4>
+                        <span class="text-secondary small ms-lg-2">Từ 02/06/2025 - 02/06/2026</span>
+                    </div>
+                    <a href="javascript:void(0)" class="btn btn-link text-decoration-none fw-semibold text-primary d-flex align-items-center gap-1 p-0 transition hover-change-date">
+                        <i class="bi bi-calendar3"></i>
+                        Thay đổi
+                    </a>
+                </div> *@
+
+                <!-- Filter Tabs Bar (Custom Responsive Bar) -->
+                <div class="tabs-container-outer mb-4">
+                    <div class="filter-tabs-wrapper d-flex gap-2 pb-2">
+                        <button class="filter-tab active btn transition" data-status-id="all">Tất cả</button>
+                        <button class="filter-tab btn transition" data-status-id="1">Chờ xử lý</button>
+                        <button class="filter-tab btn transition" data-status-id="2">Đã xác nhận</button>
+                        <button class="filter-tab btn transition" data-status-id="3">Đang chuyển hàng</button>
+                        <button class="filter-tab btn transition" data-status-id="4">Đang giao hàng</button>
+                        <button class="filter-tab btn transition" data-status-id="5">Đã hủy</button>
+                        <button class="filter-tab btn transition" data-status-id="6">Thành công</button>
+                    </div>
+                </div>
+
+                <!-- Orders List -->
+                <div class="orders-list-container">
+                    @if (Model != null && Model.Any())
+                    {
+                        foreach (var order in Model)
+                        {
+                            <div class="order-card p-4 mb-3 border rounded-3 bg-white shadow-sm transition" data-status-id="@(order.StatusId ?? 1)">
+                                <!-- Card Header -->
+                                <div class="d-flex justify-content-between align-items-center mb-3 pb-2 border-bottom flex-wrap gap-2">
+                                    <span class="fw-bold text-dark fs-6">Đơn hàng: #@order.Id.ToString().PadLeft(8, '0')</span>
+                                    <span class="badge status-badge status-@order.StatusId px-3 py-1.5 fw-semibold rounded-pill">
+                                        @order.StatusName
+                                    </span>
+                                </div>
+                                
+                                <!-- Card Body: Order Details -->
+                                <div class="order-items-list d-flex flex-column gap-3 mb-3">
+                                    @foreach (var item in order.OrderDetails)
+                                    {
+                                        <div class="order-item-row d-flex align-items-center gap-3">
+                                            <div class="order-item-img-wrapper rounded border overflow-hidden bg-light" style="width: 70px; height: 70px; flex-shrink: 0;">
+                                                <img src="@(string.IsNullOrEmpty(item.ProductImage) ? "https://cdn-icons-png.flaticon.com/512/709/709612.png" : item.ProductImage)" alt="@item.ProductName" class="w-100 h-100" style="object-fit: cover;" />
+                                            </div>
+                                            <div class="order-item-info flex-grow-1">
+                                                <h6 class="mb-1 text-dark fw-semibold text-limit-2" style="font-size: 0.95rem;">@item.ProductName</h6>
+                                                <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
+                                                    <span class="text-secondary small">Số lượng: <strong class="text-dark">@item.Quantity</strong> x @item.UnitPrice.ToString("N0")đ</span>
+                                                    <span class="fw-bold text-dark-gray text-end">@item.SubTotal.ToString("N0")đ</span>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    }
+                                </div>
+
+                                <!-- Card Footer -->
+                                <div class="d-flex justify-content-between align-items-end mt-3 border-top pt-3 flex-wrap gap-3">
+                                    <div class="order-time text-secondary small">
+                                        <i class="bi bi-clock me-1"></i>Đặt lúc: @order.CreateAt?.ToString("dd/MM/yyyy HH:mm")
+                                    </div>
+                                    <div class="d-flex align-items-center gap-3">
+                                        <div class="text-end me-2">
+                                            <span class="text-secondary small d-block">Tổng tiền đơn hàng:</span>
+                                            <strong class="fs-5 text-primary">@order.FinalAmount.ToString("N0")đ</strong>
+                                        </div>
+                                        <a href="javascript:void(0)" class="btn btn-outline-primary px-3 py-2 rounded-3 fw-semibold transition btn-view-detail" data-order-id="@order.Id" style="font-size: 0.85rem;">
+                                            Xem chi tiết
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        }
+                    }
+                </div>
+
+                <!-- Empty State Placeholder (for Premium Look) -->
+                <div class="empty-orders-view text-center py-5" style="@(Model != null && Model.Any() ? "display: none;" : "")">
+                    <div class="empty-icon-wrapper mb-3">
+                        <i class="bi bi-bag-x text-muted" style="font-size: 3rem;"></i>
+                    </div>
+                    <h5 class="fw-semibold text-dark">Chưa có đơn hàng nào trong bộ lọc này</h5>
+                    <p class="text-secondary small">Hãy tiếp tục khám phá và mua sắm sản phẩm công nghệ chất lượng tại ElectricStore.</p>
+                    <a href="/Product/Search" class="btn btn-primary px-4 py-2 rounded-pill fw-semibold shadow-sm transition btn-buy-now">
+                        Mua sắm ngay
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    /* PAGE CUSTOM STYLING (Premium Modern UI) */
+    .order-page-accent {
+        height: 4px;
+        background: linear-gradient(90deg, #ffc107 0%, #ffcd39 100%);
+        border-radius: 2px;
+        margin-bottom: 24px;
+    }
+
+    .sidebar-card, .main-content-card {
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        transition: transform 0.2s, box-shadow 0.2s;
+    }
+
+    /* Left Sidebar Profile */
+    .user-profile-header {
+        border-left: 3.5px solid #0d6efd;
+        padding-left: 12px;
+    }
+
+    /* Left Menu Styling */
+    .sidebar-menu .menu-item {
+        background-color: transparent;
+        color: #495057;
+    }
+
+    .sidebar-menu .menu-item:hover {
+        background-color: #f1f3f5;
+        transform: translateX(4px);
+    }
+
+    .sidebar-menu .menu-item.active {
+        background-color: #eaedf2;
+        color: #0d6efd !important;
+        box-shadow: inset 3px 0 0 #0d6efd;
+    }
+
+    .sidebar-menu .menu-item.active .menu-text {
+        color: #0d6efd !important;
+    }
+
+    /* Icon Wrappers */
+    .icon-wrapper {
+        width: 38px;
+        height: 38px;
+        flex-shrink: 0;
+    }
+
+    .bg-success-light { background-color: #e2f9ec; }
+    .bg-secondary-light { background-color: #f1f3f5; }
+    .bg-warning-light { background-color: #fff4e6; }
+    
+    .text-secondary-dark { color: #5c636a; }
+    .text-warning-dark { color: #e67e22; }
+    .text-dark-gray { color: #495057; }
+
+    /* Logout Button Styling */
+    .btn-logout {
+        border-color: #ffcccc;
+        color: #ff4d4f;
+    }
+
+    .btn-logout:hover {
+        background-color: #fff2f0;
+        border-color: #ff4d4f;
+        color: #d9363e;
+    }
+
+    /* Points box styling */
+    .points-box {
+        background-color: #fffbe6;
+        border: 1px solid #ffe58f;
+    }
+
+    /* Date selector change date button styling */
+    .hover-change-date:hover {
+        opacity: 0.8;
+        transform: translateY(-1px);
+    }
+
+    /* Custom scrollable filter bar */
+    .tabs-container-outer {
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        margin-right: -1.5rem;
+    }
+
+    .tabs-container-outer::-webkit-scrollbar {
+        height: 5px;
+    }
+
+    .tabs-container-outer::-webkit-scrollbar-thumb {
+        background-color: rgba(0, 0, 0, 0.15);
+        border-radius: 4px;
+    }
+
+    .filter-tabs-wrapper {
+        display: inline-flex;
+        min-width: 100%;
+    }
+
+    /* Filter tab buttons styling */
+    .filter-tab {
+        background-color: #ffffff;
+        border: 1px solid #dee2e6;
+        color: #495057;
+        font-weight: 500;
+        font-size: 14px;
+        border-radius: 8px;
+        padding: 8px 18px;
+        white-space: nowrap;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02);
+    }
+
+    .filter-tab:hover {
+        background-color: #f8f9fa;
+        border-color: #ced4da;
+    }
+
+    .filter-tab.active {
+        background-color: #ffffff;
+        border-color: #0d6efd;
+        color: #0d6efd;
+        box-shadow: 0 0 0 0.1rem rgba(13, 110, 253, 0.1);
+    }
+
+    /* Button Buy Now Hover */
+    .btn-buy-now:hover {
+        background-color: #0b5ed7;
+        transform: translateY(-1px);
+        box-shadow: 0 4px 10px rgba(13, 110, 253, 0.2) !important;
+    }
+
+    /* Order Card premium styles */
+    .order-card {
+        border-color: #eef1f3 !important;
+        transition: all 0.25s ease-in-out;
+    }
+
+    .order-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.05) !important;
+    }
+
+    .order-item-img-wrapper {
+        border-color: #e9ecef !important;
+    }
+
+    .text-limit-2 {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+
+    /* Status Badges */
+    .status-badge {
+        font-size: 0.8rem;
+    }
+
+    .status-badge.status-1 {
+        background-color: #fff3cd !important;
+        color: #856404 !important;
+    }
+
+    .status-badge.status-2 {
+        background-color: #cce5ff !important;
+        color: #004085 !important;
+    }
+
+    .status-badge.status-3 {
+        background-color: #e2e3e5 !important;
+        color: #383d41 !important;
+    }
+
+    .status-badge.status-4 {
+        background-color: #d1ecf1 !important;
+        color: #0c5460 !important;
+    }
+
+    .status-badge.status-5 {
+        background-color: #f8d7da !important;
+        color: #721c24 !important;
+    }
+
+    .status-badge.status-6 {
+        background-color: #d4edda !important;
+        color: #155724 !important;
+    }
+</style>
+
+@section Scripts {
+    <script>
+        $(document).ready(function() {
+            // Interactive Tab Filtering Click Handler
+            $('.filter-tab').click(function() {
+                $('.filter-tab').removeClass('active');
+                $(this).addClass('active');
+
+                // Subtle Micro-animation on click
+                $(this).css('transform', 'scale(0.96)');
+                setTimeout(() => {
+                    $(this).css('transform', 'none');
+                }, 100);
+
+                var statusId = $(this).data('status-id').toString();
+                filterOrders(statusId);
+            });
+
+            function filterOrders(statusId) {
+                var visibleCount = 0;
+                
+                $('.order-card').each(function() {
+                    var orderStatus = $(this).data('status-id').toString();
+                    
+                    if (statusId === "all" || orderStatus === statusId) {
+                        $(this).fadeIn(200);
+                        visibleCount++;
+                    } else {
+                        $(this).fadeOut(150);
+                    }
+                });
+
+                // Show/hide empty state placeholder after animation completes
+                setTimeout(function() {
+                    if (visibleCount === 0) {
+                        $('.empty-orders-view').fadeIn(200);
+                    } else {
+                        $('.empty-orders-view').hide();
+                    }
+                }, 180);
+            }
+
+            // Menu Items active state handling
+            $('.sidebar-menu .menu-item').click(function() {
+                $('.sidebar-menu .menu-item').removeClass('active');
+                $(this).addClass('active');
+            });
+        });
+    </script>
+}
+</body>
+</html>

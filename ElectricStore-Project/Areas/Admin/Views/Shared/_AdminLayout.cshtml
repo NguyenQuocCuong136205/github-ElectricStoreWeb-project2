@@ -1,9 +1,11 @@
 @inject ElectricStore_Project.Models.ElectronicStoreContext _dbContext
 @{
     List<ElectricStore_Project.Models.Category> dbCategories = new List<ElectricStore_Project.Models.Category>();
+    int pendingImportCount = 0;
     try
     {
         dbCategories = _dbContext.Categories.ToList();
+        pendingImportCount = _dbContext.ImportReceipts.Count(r => r.ImportStatus == "Pending");
     }
     catch (Exception)
     {
@@ -13,6 +15,26 @@
             new ElectricStore_Project.Models.Category { Id = 1, Name = "Điện thoại" },
             new ElectricStore_Project.Models.Category { Id = 2, Name = "Máy tính" }
         };
+    }
+
+    var currentController = ViewContext.RouteData.Values["controller"]?.ToString() ?? "";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+
+    string GetNavClass(string controller, string action = "")
+    {
+        bool isActive = false;
+        if (string.IsNullOrEmpty(action))
+        {
+            isActive = currentController.Equals(controller, StringComparison.OrdinalIgnoreCase);
+        }
+        else
+        {
+            isActive = currentController.Equals(controller, StringComparison.OrdinalIgnoreCase) && 
+                       currentAction.Equals(action, StringComparison.OrdinalIgnoreCase);
+        }
+        return isActive 
+            ? "btn btn-primary rounded-pill px-3 py-2 fw-bold text-white shadow-sm" 
+            : "btn btn-light rounded-pill px-3 py-2 fw-medium text-dark border-0 hover-primary";
     }
 }
 <!DOCTYPE html>
@@ -159,20 +181,33 @@
                     <div class="d-flex align-items-center gap-3 flex-wrap">
                         <span class="text-secondary small fw-bold text-uppercase me-1" style="letter-spacing: 0.5px; font-size: 11px;">Kiểm tra:</span>
 
-                        <a class="btn btn-light rounded-pill px-3 py-2 fw-medium text-dark border-0" asp-area="Admin" asp-controller="Category" asp-action="Index" style="font-size: 14.5px;">
-                            <i class="bi bi-box-arrow-in-right me-1"></i>Danh mục
+                        <a class="@GetNavClass("Home", "Index")" asp-area="Admin" asp-controller="Home" asp-action="Index" style="font-size: 14.5px;">
+                            <i class="bi bi-speedometer2 me-1"></i>Dashboard
                         </a>
-                        <a class="btn btn-light rounded-pill px-3 py-2 fw-medium text-dark border-0" asp-area="Admin" asp-controller="Brand" asp-action="Index" style="font-size: 14.5px;">
-                            <i class="bi bi-box-arrow-in-right me-1"></i>Thương hiệu
+                        <a class="@GetNavClass("Category")" asp-area="Admin" asp-controller="Category" asp-action="Index" style="font-size: 14.5px;">
+                            <i class="bi bi-folder-fill me-1"></i>Danh mục
                         </a>
-                        <a class="btn btn-light rounded-pill px-3 py-2 fw-medium text-dark border-0" asp-area="Admin" asp-controller="Country" asp-action="Index" style="font-size: 14.5px;">
-                            <i class="bi bi-box-arrow-in-right me-1"></i>Quốc gia
+                        <a class="@GetNavClass("Brand")" asp-area="Admin" asp-controller="Brand" asp-action="Index" style="font-size: 14.5px;">
+                            <i class="bi bi-tag-fill me-1"></i>Thương hiệu
                         </a>
-                        <a class="btn btn-light rounded-pill px-3 py-2 fw-medium text-dark border-0" asp-area="Admin" asp-controller="Supplier" asp-action="Index" style="font-size: 14.5px;">
-                            <i class="bi bi-box-arrow-in-right me-1"></i>Nhà cung cấp
+                        <a class="@GetNavClass("Country")" asp-area="Admin" asp-controller="Country" asp-action="Index" style="font-size: 14.5px;">
+                            <i class="bi bi-globe me-1"></i>Quốc gia
                         </a>
-                        <a class="btn btn-light rounded-pill px-3 py-2 fw-medium text-dark border-0" asp-area="Admin" asp-controller="Product" asp-action="Index" style="font-size: 14.5px;">
-                            <i class="bi bi-box-arrow-in-right me-1"></i>Sản phẩm
+                        <a class="@GetNavClass("Supplier")" asp-area="Admin" asp-controller="Supplier" asp-action="Index" style="font-size: 14.5px;">
+                            <i class="bi bi-building me-1"></i>Nhà cung cấp
+                        </a>
+                        <a class="@GetNavClass("Product")" asp-area="Admin" asp-controller="Product" asp-action="Index" style="font-size: 14.5px;">
+                            <i class="bi bi-box-seam me-1"></i>Sản phẩm
+                        </a>
+                        <a class="@GetNavClass("Home", "ImportReceipt")" asp-area="Admin" asp-controller="Home" asp-action="ImportReceipt" style="font-size: 14.5px;">
+                            <i class="bi bi-receipt-cutoff me-1"></i>Lập phiếu nhập <span class="badge bg-danger text-white rounded-pill ms-1" id="global-import-badge" style="display:none; font-size: 11px; padding: 3px 6px;">0</span>
+                        </a>
+                        <a class="@GetNavClass("Home", "ConfirmImport")" asp-area="Admin" asp-controller="Home" asp-action="ConfirmImport" style="font-size: 14.5px;">
+                            <i class="bi bi-check2-square me-1"></i>Xác nhận nhập 
+                            @if (pendingImportCount > 0)
+                            {
+                                <span class="badge bg-warning text-dark rounded-pill ms-1" style="font-size: 11px; padding: 3px 6px;">@pendingImportCount</span>
+                            }
                         </a>
                     </div>
                 </div>
@@ -233,6 +268,23 @@
                 title: '@TempData["ErrorMessage"]'
                 });
             </text>
+        }
+
+        document.addEventListener("DOMContentLoaded", function () {
+            updateGlobalImportBadge();
+        });
+
+        function updateGlobalImportBadge() {
+            let queue = JSON.parse(localStorage.getItem('import_receipt_queue') || '[]');
+            const badge = document.getElementById("global-import-badge");
+            if (badge) {
+                if (queue.length > 0) {
+                    badge.textContent = queue.length;
+                    badge.style.display = "inline-block";
+                } else {
+                    badge.style.display = "none";
+                }
+            }
         }
     </script>
 

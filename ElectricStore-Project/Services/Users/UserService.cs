@@ -183,6 +183,7 @@ namespace ElectricStore_Project.Services.Users
             if (!string.IsNullOrEmpty(cachedData))
             {
                 Console.WriteLine($"===> [CACHE HIT] Lấy dữ liệu thành công từ Memory Cache cho key: '{cacheKey}'");
+                //Console.WriteLine(cachedData + "+++++++++++++++++=");
                 return JsonSerializer.Deserialize<ShowableCustomerInfor>(cachedData); // Trả về dữ liệu từ Cache ngay lập tức
             }
 
@@ -200,13 +201,6 @@ namespace ElectricStore_Project.Services.Users
                 UserEmail = user.Email,
                 UserPhoneNumber = user.Phone,
                 Address = addresses.Select(a => new AddressDTO { Id = a.Id, Address = a.FullAddress }).ToList()
-                //Address = addresses.Select(a => new AddressDTO { a.Id, a.FullAddress })
-                // mock data
-                //Address = new List<string>
-                //{
-                //    "123 Đường ABC, Phường XYZ, Quận 1, TP.HCM",
-                //    "456 Đường DEF, Phường UVW, Quận 2, TP.HCM"
-                //}
             };
 
             var cacheOptions = new DistributedCacheEntryOptions // 3. Lưu lại vào Redis với thời hạn hết hạn (TTL), ví dụ là 10 phút
