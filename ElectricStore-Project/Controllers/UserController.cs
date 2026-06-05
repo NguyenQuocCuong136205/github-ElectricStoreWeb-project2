@@ -124,17 +124,13 @@ namespace ElectricStore_Project.Controllers
             }
 
             var user = await _userService.GetUserProfileAsync(int.Parse(userId));
+
             if (user == null)
             {
                 return RedirectToAction("Login", "User");
             }
 
             return View(user);
-        }
-
-        public ActionResult PurchasedOrders()
-        {
-            return View();
         }
     }
 }

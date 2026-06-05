@@ -1,0 +1,388 @@
+@model IEnumerable<ElectricStore_Project.Models.ImportReceipt>
+@{
+    ViewData["Title"] = "Xác Nhận Nhập Kho";
+}
+
+@if (User.Identity == null || !User.Identity.IsAuthenticated || !User.IsInRole("Admin"))
+{
+    TempData["ErrorMessage"] = "Tài khoản không được xác minh hoặc không có quyền truy cập Admin!";
+    Context.Response.Redirect("/");
+    return;
+}
+
+<style>
+    body {
+        background-color: #f8f9fa;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .card-receipt {
+        background-color: #ffffff;
+        border-radius: 16px;
+        border: 1px solid rgba(0, 0, 0, 0.06);
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        margin-bottom: 1.5rem;
+    }
+
+    .card-receipt:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.06);
+    }
+
+    .receipt-header {
+        background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+        border-bottom: 1px solid #e2e8f0;
+        padding: 1.25rem 1.5rem;
+        border-top-left-radius: 16px;
+        border-top-right-radius: 16px;
+    }
+
+    .table-receipt th {
+        background-color: #f8fafc;
+        color: #64748b;
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        border-bottom: 2px solid #e2e8f0;
+        padding: 0.75rem 1rem;
+    }
+
+    .table-receipt td {
+        padding: 0.75rem 1rem;
+        vertical-align: middle;
+        font-size: 14px;
+    }
+
+    .badge-pending {
+        background-color: #fef3c7;
+        color: #d97706;
+        border: 1px solid #fde68a;
+    }
+
+    .summary-section {
+        background-color: #f8fafc;
+        border-radius: 12px;
+        padding: 1rem;
+        border: 1px solid #e2e8f0;
+    }
+
+    .input-actual-qty {
+        max-width: 90px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        padding: 0.35rem 0.65rem;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .input-actual-qty:focus {
+        border-color: #198754;
+        box-shadow: 0 0 0 0.2rem rgba(25, 135, 84, 0.15);
+        outline: none;
+    }
+</style>
+
+<div class="container mt-4 mb-5">
+
+    <!-- Header & Breadcrumbs -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h2 class="mb-1 text-primary fw-bold">Xác Nhận Nhập Kho</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a asp-area="Admin" asp-controller="Home" asp-action="Index">Admin</a></li>
+                    <li class="breadcrumb-item"><a asp-area="Admin" asp-controller="Product" asp-action="Index">Sản phẩm</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Xác nhận nhập kho</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <a asp-area="Admin" asp-controller="Home" asp-action="ImportReceipt" class="btn btn-warning rounded-pill px-3 py-2 fw-semibold text-dark">
+                <i class="bi bi-plus-circle-fill me-1"></i> Tạo phiếu nhập mới
+            </a>
+        </div>
+    </div>
+
+    @if (Model == null || !Model.Any())
+    {
+        <!-- Empty State -->
+        <div class="text-center py-5">
+            <div class="card border-0 py-5 bg-white shadow-sm rounded-4 d-flex flex-column align-items-center justify-content-center">
+                <i class="bi bi-patch-check fs-1 text-success mb-3"></i>
+                <h4 class="fw-bold text-dark">Không có phiếu nhập kho chờ duyệt!</h4>
+                <p class="text-secondary mb-4" style="max-width: 450px;">
+                    Tất cả các phiếu nhập kho đã được phê duyệt thành công hoặc chưa có phiếu nào được tạo mới.
+                </p>
+                <a asp-area="Admin" asp-controller="Product" asp-action="Index" class="btn btn-primary rounded-pill px-4 py-2.5 fw-bold border-0">
+                    <i class="bi bi-box-seam me-1"></i> Xem danh sách sản phẩm
+                </a>
+            </div>
+        </div>
+    }
+    else
+    {
+        <!-- Pending Receipts List -->
+        <div class="row">
+            <div class="col-12">
+                @foreach (var receipt in Model)
+                {
+                    decimal totalCost = receipt.ImportReceiptDetails.Sum(d => (d.QuantityExpected ?? 0) * (d.UnitCost ?? 0));
+                    int totalQty = receipt.ImportReceiptDetails.Sum(d => d.QuantityExpected ?? 0);
+
+                    <div class="card-receipt" id="receipt-card-@receipt.Id">
+                        
+                        <!-- Header of Card -->
+                        <div class="receipt-header d-flex justify-content-between align-items-center flex-wrap gap-2">
+                            <div>
+                                <span class="badge badge-pending rounded-pill px-2.5 py-1 fw-bold text-uppercase small me-2">Chờ xử lý</span>
+                                <strong class="text-dark fs-5">Mã phiếu: @receipt.ReferenceCode</strong>
+                                <div class="text-secondary small mt-1">
+                                    <i class="bi bi-clock me-1"></i>Ngày lập: @(receipt.CreateAt.HasValue ? receipt.CreateAt.Value.ToString("dd/MM/yyyy HH:mm") : "N/A") | 
+                                    <i class="bi bi-person me-1"></i>Người tạo: @(receipt.CreatedByNavigation?.FullName ?? "Admin")
+                                </div>
+                            </div>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button" class="btn btn-success rounded-pill px-4 py-2 fw-bold shadow-sm" onclick="approveReceipt(@receipt.Id, '@receipt.ReferenceCode')">
+                                    <i class="bi bi-check-circle-fill me-1"></i> Phê duyệt & Nhập kho
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Body of Card -->
+                        <div class="card-body p-4">
+                            <div class="mb-3">
+                                <strong class="text-secondary small text-uppercase d-block mb-1">Ghi chú phiếu nhập:</strong>
+                                <p class="mb-0 text-dark italic bg-light p-2.5 rounded-3 border-start border-primary" style="font-size: 13.5px; border-left-width: 4px !important;">
+                                    @receipt.Note
+                                </p>
+                            </div>
+
+                            <strong class="text-secondary small text-uppercase d-block mb-2">Chi tiết sản phẩm nhập (Admin điều chỉnh số lượng thực tế nhận được):</strong>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle table-receipt mb-0">
+                                    <thead>
+                                        <tr>
+                                            <th style="width: 5%">STT</th>
+                                            <th style="width: 15%">Mã SP</th>
+                                            <th>Tên sản phẩm</th>
+                                            <th style="width: 20%" class="text-center">Số lượng thực nhập</th>
+                                            <th style="width: 20%" class="text-end">Đơn giá nhập</th>
+                                            <th style="width: 20%" class="text-end">Thành tiền thực tế</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @{
+                                            int detailIndex = 1;
+                                        }
+                                        @foreach (var detail in receipt.ImportReceiptDetails)
+                                        {
+                                            decimal subtotal = (detail.QuantityExpected ?? 0) * (detail.UnitCost ?? 0);
+                                            <tr>
+                                                <td class="text-secondary fw-semibold">@detailIndex</td>
+                                                <td class="text-secondary small">#@detail.ProductId</td>
+                                                <td class="fw-semibold text-dark">@(detail.Product?.Name ?? "Sản phẩm không rõ")</td>
+                                                <td class="text-center">
+                                                    <div class="d-flex flex-column align-items-center">
+                                                        <span class="text-secondary small mb-1" style="font-size: 11px;">Dự kiến: <strong>@detail.QuantityExpected</strong></span>
+                                                        <input type="number" class="form-control form-control-sm input-actual-qty actual-qty-input" 
+                                                               value="@detail.QuantityExpected" 
+                                                               min="0" 
+                                                               max="@detail.QuantityExpected" 
+                                                               data-product-id="@detail.ProductId" 
+                                                               data-unit-cost="@(detail.UnitCost ?? 0)"
+                                                               data-expected="@detail.QuantityExpected"
+                                                               oninput="updateRowSubtotal(this)" />
+                                                    </div>
+                                                </td>
+                                                <td class="text-end">@(detail.UnitCost.HasValue ? detail.UnitCost.Value.ToString("N0") + " ₫" : "0 ₫")</td>
+                                                <td class="text-end fw-bold text-primary item-subtotal">@subtotal.ToString("N0") ₫</td>
+                                            </tr>
+                                            detailIndex++;
+                                        }
+                                    </tbody>
+                                </table>
+                            </div>
+
+                            <!-- Summary info -->
+                            <div class="d-flex justify-content-end mt-3">
+                                <div class="summary-section text-end" style="min-width: 280px;">
+                                    <div class="d-flex justify-content-between mb-1">
+                                        <span class="text-secondary small">Tổng số lượng thực nhập:</span>
+                                        <strong class="text-dark summary-qty">@totalQty sản phẩm</strong>
+                                    </div>
+                                    <hr class="my-1.5 opacity-25">
+                                    <div class="d-flex justify-content-between align-items-center">
+                                        <span class="fw-semibold text-dark small">Tổng tiền thực tế:</span>
+                                        <strong class="text-danger fs-5 summary-cost">@totalCost.ToString("N0") ₫</strong>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    }
+
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script>
+        function formatVND(value) {
+            return new Intl.NumberFormat('vi-VN').format(value) + " đ";
+        }
+
+        // Recalculate row subtotal when actual quantity is modified
+        function updateRowSubtotal(input) {
+            const expectedQty = parseInt(input.getAttribute('data-expected')) || 0;
+            const unitCost = parseFloat(input.getAttribute('data-unit-cost')) || 0;
+            let val = parseInt(input.value) || 0;
+            
+            if (val < 0) {
+                val = 0;
+                input.value = 0;
+            }
+            if (val > expectedQty) {
+                val = expectedQty;
+                input.value = expectedQty;
+            }
+
+            const row = input.closest('tr');
+            const subtotalCell = row.querySelector('.item-subtotal');
+            if (subtotalCell) {
+                subtotalCell.textContent = formatVND(val * unitCost);
+            }
+
+            const card = input.closest('.card-receipt');
+            recalculateCardSummary(card);
+        }
+
+        // Recalculate totals for the whole card
+        function recalculateCardSummary(card) {
+            let totalQty = 0;
+            let totalCost = 0;
+
+            card.querySelectorAll('.actual-qty-input').forEach(input => {
+                const qty = parseInt(input.value) || 0;
+                const unitCost = parseFloat(input.getAttribute('data-unit-cost')) || 0;
+                totalQty += qty;
+                totalCost += (qty * unitCost);
+            });
+
+            const qtyEl = card.querySelector('.summary-qty');
+            const costEl = card.querySelector('.summary-cost');
+            if (qtyEl) qtyEl.textContent = totalQty + " sản phẩm";
+            if (costEl) costEl.textContent = formatVND(totalCost);
+        }
+
+        // Approve pending receipt with custom adjustments payload
+        function approveReceipt(receiptId, referenceCode) {
+            const card = document.getElementById(`receipt-card-${receiptId}`);
+            if (!card) return;
+
+            const adjustments = [];
+            card.querySelectorAll('.actual-qty-input').forEach(input => {
+                adjustments.push({
+                    productId: parseInt(input.getAttribute('data-product-id')),
+                    quantityActual: parseInt(input.value) || 0
+                });
+            });
+
+            Swal.fire({
+                title: 'Xác nhận nhập kho thực tế?',
+                text: `Bạn chuẩn bị phê duyệt phiếu #${referenceCode}. Số lượng thực nhập được điều chỉnh sẽ được ghi nhận vào tồn kho.`,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#198754',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Đồng ý duyệt',
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    Swal.showLoading();
+
+                    $.ajax({
+                        url: '@Url.Action("ApproveImportReceipt", "Home", new { area = "Admin" })?receiptId=' + receiptId,
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(adjustments),
+                        success: function (response) {
+                            Swal.close();
+                            if (response.success) {
+                                // Add remaining items back to local storage import queue
+                                if (response.remainingItems && response.remainingItems.length > 0) {
+                                    let queue = JSON.parse(localStorage.getItem('import_receipt_queue') || '[]');
+                                    
+                                    response.remainingItems.forEach(rem => {
+                                        let existing = queue.find(q => q.id === rem.id);
+                                        if (existing) {
+                                            existing.qty += rem.qty; // increment remaining quantity
+                                        } else {
+                                            queue.push({
+                                                id: rem.id,
+                                                name: rem.name,
+                                                currentStock: rem.currentStock,
+                                                cost: rem.cost,
+                                                qty: rem.qty
+                                            });
+                                        }
+                                    });
+                                    
+                                    localStorage.setItem('import_receipt_queue', JSON.stringify(queue));
+                                    
+                                    // Update global badge
+                                    if (typeof updateGlobalImportBadge === "function") {
+                                        updateGlobalImportBadge();
+                                    }
+
+                                    Swal.fire({
+                                        icon: 'info',
+                                        title: 'Duyệt thành công (Có phần dư)!',
+                                        text: `Phiếu nhập #${referenceCode} đã được phê duyệt. Số lượng thực tế đã cộng vào tồn kho. Có ${response.remainingItems.length} sản phẩm nhập thiếu đã được chuyển ngược lại về hàng chờ lập phiếu nhập để bạn xử lý đợt sau.`,
+                                        confirmButtonColor: '#0d6efd'
+                                    }).then(() => {
+                                        removeCardFromUI(receiptId);
+                                    });
+                                } else {
+                                    Swal.fire({
+                                        icon: 'success',
+                                        title: 'Duyệt thành công!',
+                                        text: 'Toàn bộ sản phẩm trong phiếu đã được cộng vào tồn kho.',
+                                        confirmButtonColor: '#198754'
+                                    }).then(() => {
+                                        removeCardFromUI(receiptId);
+                                    });
+                                }
+                            } else {
+                                Swal.fire('Lỗi', response.message, 'error');
+                            }
+                        },
+                        error: function () {
+                            Swal.close();
+                            Swal.fire('Lỗi', 'Không thể kết nối máy chủ hoặc thao tác không được phép.', 'error');
+                        }
+                    });
+                }
+            });
+        }
+
+        function removeCardFromUI(receiptId) {
+            const card = document.getElementById(`receipt-card-${receiptId}`);
+            if (card) {
+                card.style.transition = 'all 0.5s ease';
+                card.style.opacity = '0';
+                card.style.transform = 'scale(0.9)';
+                setTimeout(() => {
+                    card.remove();
+                    if (document.querySelectorAll('.card-receipt').length === 0) {
+                        window.location.reload();
+                    }
+                }, 500);
+            }
+        }
+    </script>
+}

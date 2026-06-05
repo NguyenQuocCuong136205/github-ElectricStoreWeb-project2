@@ -17,6 +17,9 @@
             <a class="btn btn-warning btn-lg px-4 py-2.5 rounded-pill shadow-sm fw-semibold hover-transform text-dark border-0" asp-area="Admin" asp-controller="Product" asp-action="Create">
                 <i class="bi bi-pencil-square me-2"></i> Thêm mới sản phẩm
             </a>
+            <a class="btn btn-primary btn-lg px-4 py-2.5 rounded-pill shadow-sm fw-semibold hover-transform text-white border-0 ms-2" asp-area="Admin" asp-controller="Home" asp-action="ImportReceipt">
+                <i class="bi bi-receipt-cutoff me-2"></i> Phiếu nhập kho <span class="badge bg-light text-primary" id="import-queue-badge" style="display:none; font-size: 13px; padding: 4px 8px; margin-left: 4px;">0</span>
+            </a>
         </div>
     </div>
 
@@ -220,9 +223,14 @@
                                     }
                                 </td>
                                 <td class="text-center">
-                                    <a href="@Url.Action("Details", "Product", new { id = item.Id })" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold hover-transform">
-                                        <i class="bi bi-eye-fill me-1"></i> Chi tiết & Sửa
-                                    </a>
+                                    <div class="d-flex flex-column flex-md-row gap-1 justify-content-center">
+                                        <a href="@Url.Action("Details", "Product", new { id = item.Id })" class="btn btn-outline-primary btn-sm rounded-pill px-3 fw-semibold hover-transform">
+                                            <i class="bi bi-pencil-square me-1"></i> Sửa
+                                        </a>
+                                        <button class="btn btn-warning btn-sm rounded-pill px-3 fw-semibold hover-transform animate-pulse" onclick="addToImportQueue(@item.Id, '@item.Name.Replace("'", "\\'").Replace("\"", "\\\"")', @(item.StockQuantity ?? 0), @(item.ImportPrice ?? 0))">
+                                            <i class="bi bi-plus-circle me-1"></i> Nhập kho
+                                        </button>
+                                    </div>
                                 </td>
                             </tr>
                             stt++;
@@ -513,6 +521,59 @@
                 
                 applyFilters();
             });
+            
+            updateImportBadge();
         });
+
+        function updateImportBadge() {
+            let queue = JSON.parse(localStorage.getItem('import_receipt_queue') || '[]');
+            const badge = document.getElementById("import-queue-badge");
+            if (badge) {
+                if (queue.length > 0) {
+                    badge.textContent = queue.length;
+                    badge.style.display = "inline-block";
+                } else {
+                    badge.style.display = "none";
+                }
+            }
+            if (typeof updateGlobalImportBadge === "function") {
+                updateGlobalImportBadge();
+            }
+        }
+
+        function addToImportQueue(id, name, currentStock, importPrice) {
+            let queue = JSON.parse(localStorage.getItem('import_receipt_queue') || '[]');
+            let existing = queue.find(item => item.id === id);
+            if (existing) {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Thông báo',
+                    text: `Sản phẩm "${name}" đã có trong hàng chờ phiếu nhập kho.`,
+                    confirmButtonColor: '#ffc107'
+                });
+                return;
+            }
+            
+            queue.push({
+                id: id,
+                name: name,
+                currentStock: currentStock,
+                cost: importPrice > 0 ? importPrice : 100000,
+                qty: 10
+            });
+            
+            localStorage.setItem('import_receipt_queue', JSON.stringify(queue));
+            updateImportBadge();
+            
+            Swal.fire({
+                toast: true,
+                position: 'top-end',
+                icon: 'success',
+                title: `Đã thêm "${name}" vào hàng chờ nhập kho!`,
+                showConfirmButton: false,
+                timer: 2000,
+                timerProgressBar: true
+            });
+        }
     </script>
 }

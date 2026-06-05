@@ -1,0 +1,464 @@
+@{
+    ViewData["Title"] = "Lập Phiếu Nhập Kho";
+}
+
+@* Kiểm tra đăng nhập và quyền Admin trước khi hiển thị trang quản trị *@
+@if (User.Identity == null || !User.Identity.IsAuthenticated || !User.IsInRole("Admin"))
+{
+    TempData["ErrorMessage"] = "Tài khoản không được xác minh hoặc không có quyền truy cập Admin!";
+    Context.Response.Redirect("/");
+    return;
+}
+
+<style>
+    body {
+        background-color: #f8f9fa;
+        font-family: 'Inter', sans-serif;
+    }
+
+    .card-premium {
+        background-color: #ffffff;
+        border-radius: 16px;
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+        overflow: hidden;
+    }
+
+    .table-custom th {
+        background-color: #f8fafc;
+        color: #475569;
+        text-transform: uppercase;
+        font-size: 0.75rem;
+        font-weight: 700;
+        letter-spacing: 0.05em;
+        border-bottom: 2px solid #e2e8f0;
+        padding: 1rem;
+    }
+
+    .table-custom td {
+        padding: 1rem;
+        vertical-align: middle;
+    }
+
+    .input-table-sm {
+        max-width: 120px;
+        border-radius: 8px;
+        border: 1px solid #cbd5e1;
+        padding: 0.35rem 0.65rem;
+        font-weight: 600;
+    }
+
+    .input-table-sm:focus {
+        border-color: #0d6efd;
+        box-shadow: 0 0 0 0.2rem rgba(13, 110, 253, 0.15);
+        outline: none;
+    }
+
+    .btn-action-delete {
+        color: #ef4444;
+        background: transparent;
+        border: none;
+        font-size: 1.15rem;
+        transition: color 0.2s;
+    }
+
+    .btn-action-delete:hover {
+        color: #b91c1c;
+    }
+
+    .summary-box {
+        background: #f8fafc;
+        border-radius: 12px;
+        padding: 1.25rem;
+        border: 1px solid #e2e8f0;
+    }
+</style>
+
+<div class="container mt-4 mb-5">
+    
+    <!-- Breadcrumb & Header -->
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-2">
+        <div>
+            <h2 class="mb-1 text-primary fw-bold">Lập Phiếu Nhập Kho</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a asp-area="Admin" asp-controller="Home" asp-action="Index">Admin</a></li>
+                    <li class="breadcrumb-item"><a asp-area="Admin" asp-controller="Product" asp-action="Index">Sản phẩm</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Phiếu nhập kho</li>
+                </ol>
+            </nav>
+        </div>
+        <div>
+            <a asp-area="Admin" asp-controller="Product" asp-action="Index" class="btn btn-outline-secondary rounded-pill px-3 py-2 fw-semibold">
+                <i class="bi bi-arrow-left"></i> Quay lại danh sách
+            </a>
+        </div>
+    </div>
+
+    <!-- Active Form Area -->
+    <div id="import-active-area">
+        <div class="row g-4">
+            
+            <!-- Left Side: Table list -->
+            <div class="col-lg-8">
+                <div class="card-premium p-4">
+                    <h5 class="fw-bold mb-3 text-dark"><i class="bi bi-list-task me-1 text-primary"></i>Danh sách sản phẩm chuẩn bị nhập</h5>
+                    
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle table-custom" id="import-queue-table">
+                            <thead>
+                                <tr>
+                                    <th style="width: 50px;" class="text-center">STT</th>
+                                    <th>Tên sản phẩm</th>
+                                    <th style="width: 100px;" class="text-center">Tồn hiện tại</th>
+                                    <th style="width: 130px;">SL nhập thêm</th>
+                                    <th style="width: 160px;">Đơn giá nhập (đ)</th>
+                                    <th style="width: 140px;" class="text-end">Thành tiền</th>
+                                    <th style="width: 50px;" class="text-center">Xóa</th>
+                                </tr>
+                            </thead>
+                            <tbody id="import-queue-body">
+                                <!-- Loaded dynamically via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Side: Summary details -->
+            <div class="col-lg-4">
+                <div class="card-premium p-4 h-100 d-flex flex-column justify-content-between">
+                    <div>
+                        <h5 class="fw-bold mb-3 text-dark"><i class="bi bi-file-earmark-text me-1 text-primary"></i>Thông tin phiếu nhập</h5>
+                        
+                        <div class="summary-box mb-4">
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-secondary small">Tổng số mặt hàng:</span>
+                                <strong id="summary-items-count" class="text-dark">0</strong>
+                            </div>
+                            <div class="d-flex justify-content-between mb-2">
+                                <span class="text-secondary small">Tổng số lượng nhập:</span>
+                                <strong id="summary-total-qty" class="text-dark">0</strong>
+                            </div>
+                            <hr class="my-2 text-secondary" style="opacity: 0.15;">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <span class="fw-semibold text-dark fs-6">Ước tính tổng tiền:</span>
+                                <strong id="summary-total-cost" class="text-danger fs-5">0 đ</strong>
+                            </div>
+                        </div>
+
+                        <div class="mb-3">
+                            <label for="import-note" class="form-label fw-bold small text-secondary">Ghi chú phiếu nhập</label>
+                            <textarea id="import-note" class="form-control" rows="4" placeholder="Ví dụ: Nhập hàng đợt 1 tháng 6, bổ sung hàng bán chạy..." style="border-radius: 8px; font-size: 13.5px; resize: none;"></textarea>
+                        </div>
+                    </div>
+
+                    <div class="mt-4 border-top pt-3 d-flex flex-column gap-2">
+                        <button type="button" id="btn-submit-import" class="btn btn-primary w-100 py-2.5 fw-bold rounded-pill shadow-sm" onclick="submitImport()">
+                            <i class="bi bi-check-circle-fill me-1"></i> Xác nhận nhập kho
+                        </button>
+                        <button type="button" id="btn-export-excel" class="btn btn-success w-100 py-2.5 fw-bold rounded-pill shadow-sm" onclick="exportToExcel(false)">
+                            <i class="bi bi-file-earmark-excel-fill me-1"></i> Xuất file Excel
+                        </button>
+                        <button type="button" class="btn btn-outline-danger w-100 py-2 fw-semibold rounded-pill" onclick="clearImportQueue()">
+                            <i class="bi bi-trash-fill me-1"></i> Xóa toàn bộ hàng chờ
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Empty Placeholder Area -->
+    <div id="import-empty-area" style="display: none;" class="text-center py-5">
+        <div class="card border-0 py-5 bg-white shadow-sm rounded-4 d-flex flex-column align-items-center justify-content-center">
+            <i class="bi bi-inbox fs-1 text-muted mb-3"></i>
+            <h4 class="fw-bold text-dark">Hàng chờ nhập kho đang trống!</h4>
+            <p class="text-secondary mb-4" style="max-width: 450px;">
+                Để nhập kho sản phẩm, vui lòng quay lại trang danh sách sản phẩm và nhấn nút <strong>"Nhập kho"</strong> tương ứng để chuẩn bị phiếu nhập.
+            </p>
+            <a asp-area="Admin" asp-controller="Product" asp-action="Index" class="btn btn-warning rounded-pill px-4 py-2.5 fw-bold text-dark border-0">
+                <i class="bi bi-plus-circle me-1"></i> Đến trang Sản phẩm
+            </a>
+        </div>
+    </div>
+
+</div>
+
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            loadImportQueue();
+        });
+
+        function exportToExcel(isAuto = false) {
+            const queue = JSON.parse(localStorage.getItem('import_receipt_queue') || '[]');
+            if (queue.length === 0) {
+                if (!isAuto) {
+                    Swal.fire('Thông báo', 'Hàng chờ nhập kho đang trống, không có dữ liệu để xuất!', 'info');
+                }
+                return;
+            }
+
+            // Create array of objects for Excel rows
+            const dataRows = [];
+            
+            // Header information rows
+            dataRows.push(["PHIẾU NHẬP KHO (IMPORT RECEIPT)"]);
+            dataRows.push(["Ngày lập:", new Date().toLocaleString('vi-VN')]);
+            dataRows.push(["Người lập:", "@(User.Identity?.Name ?? "Admin")"]);
+            const noteText = document.getElementById("import-note") ? document.getElementById("import-note").value.trim() : "";
+            dataRows.push(["Ghi chú:", noteText || "Nhập hàng bổ sung tồn kho"]);
+            dataRows.push([]); // Empty spacing row
+
+            // Table headers
+            dataRows.push(["STT", "Mã sản phẩm", "Tên sản phẩm", "Tồn hiện tại", "Số lượng nhập thêm", "Đơn giá nhập (đ)", "Thành tiền (đ)"]);
+
+            let totalQty = 0;
+            let totalCost = 0;
+
+            queue.forEach((item, index) => {
+                const subtotal = item.qty * item.cost;
+                totalQty += item.qty;
+                totalCost += subtotal;
+                dataRows.push([
+                    index + 1,
+                    item.id,
+                    item.name,
+                    item.currentStock,
+                    item.qty,
+                    item.cost,
+                    subtotal
+                ]);
+            });
+
+            // Summary row
+            dataRows.push([]);
+            dataRows.push(["", "", "TỔNG CỘNG", "", totalQty, "", totalCost]);
+
+            // Create worksheet and workbook
+            const worksheet = XLSX.utils.aoa_to_sheet(dataRows);
+            const workbook = XLSX.utils.book_new();
+            XLSX.utils.book_append_sheet(workbook, worksheet, "Phiếu Nhập Kho");
+
+            // Format styling (optional columns width)
+            const wscols = [
+                {wch: 6},  // STT
+                {wch: 15}, // Mã SP
+                {wch: 45}, // Tên sản phẩm
+                {wch: 15}, // Tồn hiện tại
+                {wch: 18}, // Số lượng nhập
+                {wch: 18}, // Đơn giá
+                {wch: 18}  // Thành tiền
+            ];
+            worksheet['!cols'] = wscols;
+
+            // Generate file name
+            const todayStr = new Date().toISOString().slice(0, 10).replace(/-/g, "");
+            const fileName = `Phieu_Nhap_Kho_${todayStr}${isAuto ? "_XacNhan" : ""}.xlsx`;
+
+            // Write and download
+            XLSX.writeFile(workbook, fileName);
+        }
+
+        function formatVND(value) {
+            return new Intl.NumberFormat('vi-VN').format(value) + " đ";
+        }
+
+        // Load items from local storage queue
+        function loadImportQueue() {
+            if (typeof updateGlobalImportBadge === "function") {
+                updateGlobalImportBadge();
+            }
+            const queue = JSON.parse(localStorage.getItem('import_receipt_queue') || '[]');
+            const activeArea = document.getElementById("import-active-area");
+            const emptyArea = document.getElementById("import-empty-area");
+            const tbody = document.getElementById("import-queue-body");
+
+            if (queue.length === 0) {
+                activeArea.style.display = "none";
+                emptyArea.style.display = "block";
+                return;
+            }
+
+            activeArea.style.display = "block";
+            emptyArea.style.display = "none";
+            tbody.innerHTML = "";
+
+            queue.forEach((item, index) => {
+                const subtotal = item.qty * item.cost;
+                const rowHtml = `
+                    <tr class="import-item-row" data-id="${item.id}">
+                        <td class="text-center text-secondary fw-semibold">${index + 1}</td>
+                        <td class="fw-semibold text-dark">${item.name}</td>
+                        <td class="text-center fw-semibold text-secondary">${item.currentStock} chiếc</td>
+                        <td>
+                            <input type="number" class="form-control input-table-sm qty-input" value="${item.qty}" min="1" oninput="updateItemValue(${item.id}, this.value, null)" />
+                        </td>
+                        <td>
+                            <input type="number" class="form-control input-table-sm cost-input" value="${item.cost}" min="0" step="1000" oninput="updateItemValue(${item.id}, null, this.value)" />
+                        </td>
+                        <td class="text-end fw-bold text-dark item-subtotal">${formatVND(subtotal)}</td>
+                        <td class="text-center">
+                            <button class="btn-action-delete" onclick="removeItemFromQueue(${item.id})" title="Xóa khỏi hàng chờ">
+                                <i class="bi bi-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tbody.insertAdjacentHTML('beforeend', rowHtml);
+            });
+
+            calculateSummary(queue);
+        }
+
+        // Update value of qty/cost locally
+        function updateItemValue(id, qty, cost) {
+            let queue = JSON.parse(localStorage.getItem('import_receipt_queue') || '[]');
+            let item = queue.find(i => i.id === id);
+            if (item) {
+                if (qty !== null) item.qty = parseInt(qty) || 0;
+                if (cost !== null) item.cost = parseFloat(cost) || 0;
+                localStorage.setItem('import_receipt_queue', JSON.stringify(queue));
+                
+                // Recalculate subtotal on row
+                const row = document.querySelector(`.import-item-row[data-id="${id}"]`);
+                if (row) {
+                    const subtotal = item.qty * item.cost;
+                    row.querySelector(".item-subtotal").textContent = formatVND(subtotal);
+                }
+                
+                calculateSummary(queue);
+            }
+        }
+
+        // Calculate right side total sum
+        function calculateSummary(queue) {
+            let totalItems = queue.length;
+            let totalQty = 0;
+            let totalCost = 0;
+
+            queue.forEach(item => {
+                totalQty += item.qty;
+                totalCost += (item.qty * item.cost);
+            });
+
+            document.getElementById("summary-items-count").textContent = totalItems;
+            document.getElementById("summary-total-qty").textContent = totalQty;
+            document.getElementById("summary-total-cost").textContent = formatVND(totalCost);
+        }
+
+        // Remove single item from queue
+        function removeItemFromQueue(id) {
+            let queue = JSON.parse(localStorage.getItem('import_receipt_queue') || '[]');
+            queue = queue.filter(item => item.id !== id);
+            localStorage.setItem('import_receipt_queue', JSON.stringify(queue));
+            
+            // Reload table UI
+            loadImportQueue();
+        }
+
+        // Clear all items
+        function clearImportQueue() {
+            Swal.fire({
+                title: 'Xóa hàng chờ nhập kho?',
+                text: "Bạn có chắc chắn muốn xóa toàn bộ sản phẩm chuẩn bị nhập kho?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#ef4444',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Đồng ý xóa',
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    localStorage.removeItem('import_receipt_queue');
+                    loadImportQueue();
+                    Swal.fire('Đã xóa!', 'Danh sách hàng chờ đã được làm sạch.', 'success');
+                }
+            });
+        }
+
+        // Submit entire import payload
+        function submitImport() {
+            const queue = JSON.parse(localStorage.getItem('import_receipt_queue') || '[]');
+            if (queue.length === 0) return;
+
+            // Validate that quantities are all > 0
+            const invalidItem = queue.find(item => item.qty <= 0);
+            if (invalidItem) {
+                Swal.fire('Chú ý', `Số lượng nhập thêm của "${invalidItem.name}" phải lớn hơn 0!`, 'warning');
+                return;
+            }
+
+            const confirmBtn = document.getElementById("btn-submit-import");
+            const noteText = document.getElementById("import-note").value.trim();
+
+            Swal.fire({
+                title: 'Xác nhận nhập kho?',
+                text: `Bạn chuẩn bị tạo phiếu nhập cho ${queue.length} mặt hàng bổ sung tồn kho.`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#0d6efd',
+                cancelButtonColor: '#64748b',
+                confirmButtonText: 'Xác nhận nhập',
+                cancelButtonText: 'Hủy'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    confirmBtn.disabled = true;
+                    confirmBtn.innerHTML = '<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span> Đang lưu...';
+
+                    // Prepare items payload
+                    const payloadItems = queue.map(item => ({
+                        productId: item.id,
+                        quantity: item.qty,
+                        unitCost: item.cost
+                    }));
+
+                    $.ajax({
+                        url: '@Url.Action("SubmitImportReceipt", "Home", new { area = "Admin" })',
+                        type: 'POST',
+                        contentType: 'application/json',
+                        data: JSON.stringify(payloadItems),
+                        // Note: note query parameter could also be passed via URL since we need to send note too.
+                        // Or we can modify POST to send a wrapper object. Let's send note as query param in url
+                        url: '@Url.Action("SubmitImportReceipt", "Home", new { area = "Admin" })?note=' + encodeURIComponent(noteText),
+                        success: function (response) {
+                            if (response.success) {
+                                // Auto export to Excel before clearing local storage queue
+                                try {
+                                    exportToExcel(true);
+                                } catch (e) {
+                                    console.error("Lỗi xuất Excel tự động: ", e);
+                                }
+
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Tạo phiếu nhập thành công!',
+                                    text: `Mã phiếu nhập: ${response.referenceCode}. Vui lòng duyệt phiếu ở trang Xác nhận nhập kho để hoàn tất cập nhật tồn kho.`,
+                                    confirmButtonColor: '#198754'
+                                }).then(() => {
+                                    // Clear queue
+                                    localStorage.removeItem('import_receipt_queue');
+                                    // Redirect to ConfirmImport
+                                    window.location.href = '@Url.Action("ConfirmImport", "Home", new { area = "Admin" })';
+                                });
+                            } else {
+                                Swal.fire('Lỗi', response.message, 'error');
+                                confirmBtn.disabled = false;
+                                confirmBtn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Xác nhận nhập kho';
+                            }
+                        },
+                        error: function () {
+                            Swal.fire('Lỗi', 'Không thể kết nối đến máy chủ. Vui lòng kiểm tra lại!', 'error');
+                            confirmBtn.disabled = false;
+                            confirmBtn.innerHTML = '<i class="bi bi-check-circle-fill me-1"></i> Xác nhận nhập kho';
+                        }
+                    });
+                }
+            });
+        }
+    </script>
+}

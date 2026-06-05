@@ -19,6 +19,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
 
     <style>
+        .order-page-accent {
+        height: 4px;
+        background: linear-gradient(90deg, #ffc107 0%, #ffcd39 100%);
+        border-radius: 2px;
+        margin-bottom: 24px;
+    }
         body {
             background-color: #f0f2f5;
             font-family: 'Inter', sans-serif;
@@ -186,6 +192,7 @@
 <body>
 
     <div class="container profile-container">
+        <div class="order-page-accent"></div>
         <div class="row g-4">
             
             <!-- Sidebar bên trái -->
@@ -198,20 +205,20 @@
 
                     <!-- Navigation menu -->
                     <div class="menu-list">
-                        <!-- 1. Đơn hàng đã mua (Active: Xanh lá, Không active ở trang này) -->
-                        <a asp-area="" asp-controller="User" asp-action="PurchasedOrders" class="menu-item btn-green">
+                        <!-- 1. Đơn hàng đã mua (Active: Xanh lá) -->
+                        <a asp-area="" asp-controller="Order" asp-action="Index" asp-route-id="@Model.Id" class="menu-item btn-green">
                             <i class="bi bi-box-seam"></i>
                             Đơn hàng đã mua
                         </a>
 
-                        <!-- 2. Thông tin cá nhân (Active: Xanh dương trên trang Home này) -->
+                        <!-- 2. Thông tin cá nhân (Active: Xanh dương) -->
                         <a href="#" class="menu-item btn-blue active-blue">
                             <i class="bi bi-person-badge"></i>
                             Thông tin cá nhân
                         </a>
 
-                        <!-- 3. Mã giảm của bạn (Active: Vàng, Không active ở trang này) -->
-                        <a href="#" class="menu-item btn-yellow">
+                        <!-- 3. Mã giảm của bạn (Active: Vàng) -->
+                        <a asp-area="" asp-controller="Promotion" asp-action="Index" class="menu-item btn-yellow">
                             <i class="bi bi-percent"></i>
                             Mã giảm của bạn
                         </a>
@@ -236,7 +243,6 @@
                             <li class="fw-medium text-dark">Tên: @Model.UserName</li>
                             <li class="fw-medium text-dark">Email: @Model.UserEmail</li>
                             <li class="fw-medium text-dark">Số điện thoại: @Model.UserPhoneNumber</li>
-                            <li class="fw-medium text-dark">Ngày tạo tài khoản: @Model.CreatedDate</li>
                         </ul>
                         @* <a href="#" class="edit-link ms-3">
                             <i class="bi bi-pencil"></i> Sửa

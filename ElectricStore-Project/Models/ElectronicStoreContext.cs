@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 
@@ -66,6 +66,8 @@ public partial class ElectronicStoreContext : DbContext
     public virtual DbSet<Supplier> Suppliers { get; set; }
 
     public virtual DbSet<User> Users { get; set; }
+
+    public virtual DbSet<UserPromotion> UserPromotions { get; set; }
 
     protected override void OnConfiguring(DbContextOptionsBuilder optionsBuilder)
 //#warning To protect potentially sensitive information in your connection string, you should move it out of source code. You can avoid scaffolding the connection string by using the Name= syntax to read it from configuration - see https://go.microsoft.com/fwlink/?linkid=2131148. For more guidance on storing connection strings, see https://go.microsoft.com/fwlink/?LinkId=723263.
@@ -569,6 +571,31 @@ public partial class ElectronicStoreContext : DbContext
             entity.HasOne(d => d.Role).WithMany(p => p.Users)
                 .HasForeignKey(d => d.RoleId)
                 .HasConstraintName("FK_User_Role");
+        });
+
+        modelBuilder.Entity<UserPromotion>(entity =>
+        {
+            entity.HasKey(e => e.Id);
+
+            entity.ToTable("User_Promotion");
+
+            entity.HasIndex(e => new { e.UserId, e.PromotionId }, "UQ_User_Promotion").IsUnique();
+
+            entity.Property(e => e.UserId).HasColumnName("User_Id");
+            entity.Property(e => e.PromotionId).HasColumnName("Promotion_Id");
+            entity.Property(e => e.IsUsed).HasColumnName("Is_Used").HasDefaultValue(false);
+            entity.Property(e => e.CreatedAt)
+                .HasColumnType("datetime")
+                .HasColumnName("Created_At")
+                .HasDefaultValueSql("GETDATE()");
+
+            entity.HasOne(d => d.User).WithMany()
+                .HasForeignKey(d => d.UserId)
+                .HasConstraintName("FK_UserPromotion_User");
+
+            entity.HasOne(d => d.Promotion).WithMany()
+                .HasForeignKey(d => d.PromotionId)
+                .HasConstraintName("FK_UserPromotion_Promotion");
         });
 
         OnModelCreatingPartial(modelBuilder);
