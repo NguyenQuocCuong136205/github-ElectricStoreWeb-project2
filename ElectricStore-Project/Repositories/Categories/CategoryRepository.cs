@@ -22,6 +22,7 @@ namespace ElectricStore_Project.Repositories.Categories
             return await _context.Categories.Include(c => c.Products).SingleOrDefaultAsync(c => c.Id == id);
         }
 
+        // index
         public async Task<Category?> GetCategoryByNameAsync(string name)
         {
             return await _context.Categories.SingleOrDefaultAsync(c => c.Name == name);

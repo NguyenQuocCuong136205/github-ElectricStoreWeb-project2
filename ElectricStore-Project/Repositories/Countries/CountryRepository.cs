@@ -22,6 +22,7 @@ namespace ElectricStore_Project.Repositories.Countries
             return await _context.Countries.Include(c => c.Products).SingleOrDefaultAsync(c => c.Id == id);
         }
 
+        // index
         public async Task<Country?> GetCountryByNameAsync(string name)
         {
             return await _context.Countries.SingleOrDefaultAsync(c => c.Country1 == name);

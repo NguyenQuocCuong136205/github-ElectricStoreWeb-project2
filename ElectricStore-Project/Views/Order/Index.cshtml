@@ -274,11 +274,13 @@
                                     @foreach (var item in order.OrderDetails)
                                     {
                                         <div class="order-item-row d-flex align-items-center gap-3">
-                                            <div class="order-item-img-wrapper rounded border overflow-hidden bg-light" style="width: 70px; height: 70px; flex-shrink: 0;">
-                                                <img src="@(string.IsNullOrEmpty(item.ProductImage) ? "https://cdn-icons-png.flaticon.com/512/709/709612.png" : item.ProductImage)" alt="@item.ProductName" class="w-100 h-100" style="object-fit: cover;" />
-                                            </div>
+                                            <a href="@Url.Action("Details", "Product", new { id = item.ProductId })" class="order-item-img-wrapper rounded border overflow-hidden bg-light" style="width: 70px; height: 70px; flex-shrink: 0; display: block;">
+                                                <img src="@(string.IsNullOrEmpty(item.ProductImage) ? "https://cdn-icons-png.flaticon.com/512/709/709612.png" : Url.Content("~/img/" + item.ProductImage))" alt="@item.ProductName" class="w-100 h-100" style="object-fit: cover;" />
+                                            </a>
                                             <div class="order-item-info flex-grow-1">
-                                                <h6 class="mb-1 text-dark fw-semibold text-limit-2" style="font-size: 0.95rem;">@item.ProductName</h6>
+                                                <h6 class="mb-1 fw-semibold text-limit-2" style="font-size: 0.95rem;">
+                                                    <a href="@Url.Action("Details", "Product", new { id = item.ProductId })" class="text-dark text-decoration-none hover-blue">@item.ProductName</a>
+                                                </h6>
                                                 <div class="d-flex justify-content-between align-items-center mt-2 flex-wrap gap-2">
                                                     <span class="text-secondary small">Số lượng: <strong class="text-dark">@item.Quantity</strong> x @item.UnitPrice.ToString("N0")đ</span>
                                                     <span class="fw-bold text-dark-gray text-end">@item.SubTotal.ToString("N0")đ</span>
@@ -298,9 +300,13 @@
                                             <span class="text-secondary small d-block">Tổng tiền đơn hàng:</span>
                                             <strong class="fs-5 text-primary">@order.FinalAmount.ToString("N0")đ</strong>
                                         </div>
-                                        <a href="javascript:void(0)" class="btn btn-outline-primary px-3 py-2 rounded-3 fw-semibold transition btn-view-detail" data-order-id="@order.Id" style="font-size: 0.85rem;">
-                                            Xem chi tiết
-                                        </a>
+                                        <button class="btn btn-outline-primary px-3 py-2 rounded-3 fw-semibold transition btn-leave-comment" 
+                                                data-product-id="@order.ProductId" 
+                                                data-product-name="@(order.OrderDetails.FirstOrDefault()?.ProductName ?? "Sản phẩm")" 
+                                                data-product-image="@order.ProductImage" 
+                                                style="font-size: 0.85rem;">
+                                            Để lại bình luận
+                                        </button>
                                     </div>
                                 </div>
                             </div>
@@ -320,6 +326,53 @@
                     </a>
                 </div>
             </div>
+        </div>
+</div>
+
+<!-- Comment Modal -->
+<div class="modal fade" id="commentModal" tabindex="-1" aria-labelledby="commentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-3">
+            <div class="modal-header bg-primary text-white py-3">
+                <h5 class="modal-title fw-bold" id="commentModalLabel"><i class="bi bi-chat-left-text-fill me-2"></i>Để lại bình luận</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form id="commentForm">
+                <div class="modal-body p-4">
+                    <input type="hidden" id="modalProductId" name="productId" />
+                    
+                    <!-- Product Info Header inside Modal -->
+                    <div class="d-flex align-items-center gap-3 mb-4 p-3 bg-light rounded-3 border">
+                        <div class="border rounded bg-white p-1" style="width: 60px; height: 60px; flex-shrink: 0;">
+                            <img id="modalProductImage" src="" class="w-100 h-100 object-fit-contain" alt="" />
+                        </div>
+                        <h6 class="fw-bold text-dark m-0 text-limit-2" id="modalProductName">Tên sản phẩm</h6>
+                    </div>
+
+                    <!-- Star Rating Selector -->
+                    <div class="mb-3 text-center">
+                        <label class="form-label d-block small fw-bold text-secondary text-uppercase mb-2">Đánh giá của bạn</label>
+                        <div class="rating-stars fs-3 text-warning cursor-pointer d-inline-flex gap-1" id="starsContainer">
+                            <i class="bi bi-star star-btn" data-value="1"></i>
+                            <i class="bi bi-star star-btn" data-value="2"></i>
+                            <i class="bi bi-star star-btn" data-value="3"></i>
+                            <i class="bi bi-star star-btn" data-value="4"></i>
+                            <i class="bi bi-star star-btn" data-value="5"></i>
+                        </div>
+                        <input type="hidden" id="modalRating" name="rating" value="5" />
+                    </div>
+
+                    <!-- Comment Textarea -->
+                    <div class="mb-3">
+                        <label for="modalContent" class="form-label small fw-bold text-secondary text-uppercase">Nội dung đánh giá</label>
+                        <textarea class="form-control rounded-3 p-3" id="modalContent" name="content" rows="4" placeholder="Nhập chia sẻ của bạn về sản phẩm này..." required style="font-size: 14.5px;"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-top p-3 d-flex gap-2">
+                    <button type="button" class="btn btn-outline-secondary rounded-pill px-4" data-bs-dismiss="modal">Hủy</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Gửi đánh giá</button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -513,6 +566,12 @@
         background-color: #d4edda !important;
         color: #155724 !important;
     }
+    .hover-blue {
+        transition: color 0.15s ease-in-out;
+    }
+    .hover-blue:hover {
+        color: #0d6efd !important;
+    }
 </style>
 
 @section Scripts {
@@ -561,6 +620,109 @@
             $('.sidebar-menu .menu-item').click(function() {
                 $('.sidebar-menu .menu-item').removeClass('active');
                 $(this).addClass('active');
+            });
+
+            // Comment Button Click Handler
+            $('.btn-leave-comment').click(function() {
+                var productId = $(this).data('product-id');
+                var productName = $(this).data('product-name');
+                var productImage = $(this).data('product-image');
+
+                $('#modalProductId').val(productId);
+                $('#modalProductName').text(productName);
+                
+                var imgSrc = productImage ? '@Url.Content("~/img/")' + productImage : 'https://cdn-icons-png.flaticon.com/512/709/709612.png';
+                $('#modalProductImage').attr('src', imgSrc);
+
+                // Reset modal state
+                $('#modalContent').val('');
+                setStarRating(5);
+
+                const myModal = new bootstrap.Modal(document.getElementById('commentModal'));
+                myModal.show();
+            });
+
+            // Star Rating interactions
+            $('.star-btn').hover(function() {
+                var val = $(this).data('value');
+                highlightStars(val);
+            }, function() {
+                var val = $('#modalRating').val();
+                highlightStars(val);
+            });
+
+            $('.star-btn').click(function() {
+                var val = $(this).data('value');
+                setStarRating(val);
+            });
+
+            function highlightStars(val) {
+                $('.star-btn').each(function() {
+                    var starVal = $(this).data('value');
+                    if (starVal <= val) {
+                        $(this).removeClass('bi-star').addClass('bi-star-fill');
+                    } else {
+                        $(this).removeClass('bi-star-fill').addClass('bi-star');
+                    }
+                });
+            }
+
+            function setStarRating(val) {
+                $('#modalRating').val(val);
+                highlightStars(val);
+            }
+
+            // Submit comment form via AJAX
+            $('#commentForm').submit(function(e) {
+                e.preventDefault();
+
+                var productId = $('#modalProductId').val();
+                var rating = $('#modalRating').val();
+                var content = $('#modalContent').val();
+
+                $.ajax({
+                    url: '/Product/AddComment',
+                    type: 'POST',
+                    data: {
+                        productId: productId,
+                        rating: rating,
+                        content: content
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            // Close modal
+                            var modalEl = document.getElementById('commentModal');
+                            var modal = bootstrap.Modal.getInstance(modalEl);
+                            modal.hide();
+
+                            // Show success message
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Thành công',
+                                text: response.message,
+                                confirmButtonColor: '#0d6efd'
+                            }).then(() => {
+                                // Reload page to update review button or status
+                                location.reload();
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Lỗi',
+                                text: response.message,
+                                confirmButtonColor: '#d33'
+                            });
+                        }
+                    },
+                    error: function() {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Lỗi',
+                            text: 'Có lỗi xảy ra trong quá trình gửi bình luận.',
+                            confirmButtonColor: '#d33'
+                        });
+                    }
+                });
             });
         });
     </script>

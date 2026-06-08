@@ -12,6 +12,7 @@ namespace ElectricStore_Project.Repositories.ProductImgs
             _context = context;
         }
 
+        // index
         public async Task<IEnumerable<ProductImage>> GetAllImageByProductIDAsync(int id)
         {
             var imgs =  await _context.ProductImages.Where(p => p.ProductId == id).ToListAsync();

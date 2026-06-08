@@ -25,6 +25,7 @@ namespace ElectricStore_Project.Repositories.Suppliers
                 .SingleOrDefaultAsync(s => s.Id == id);
         }
 
+        // index
         public async Task<Supplier?> GetSupplierByNameAsync(string name)
         {
             return await _context.Suppliers.SingleOrDefaultAsync(s => s.Name == name);

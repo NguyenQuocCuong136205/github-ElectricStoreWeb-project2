@@ -182,7 +182,7 @@ namespace ElectricStore_Project.Areas.Admin.Controllers
                     InstallmentTag = model.IstallmentTag,
                     Gift = model.GiftInfo,
                     Description = model.Description,
-                    Rating = 5.0m, // Default initial rating
+                    Rating = 0.0m, // Default initial rating
                     SaleCount = 0  // Initial sale count
                 };
 
@@ -388,6 +388,150 @@ namespace ElectricStore_Project.Areas.Admin.Controllers
             return uniqueFileName;
         }
 
+        [HttpGet]
+        public async Task<IActionResult> Statistics(string filter = "all", DateTime? startDate = null, DateTime? endDate = null)
+        {
+            var query = _context.StockLogs
+                .Include(s => s.Product)
+                    .ThenInclude(p => p.ProductImages)
+                .Include(s => s.ExportReceipt)
+                    .ThenInclude(er => er.ExportReceiptDetails)
+                .Where(s => s.ExportReceiptId != null && s.ImportReceiptId == null);
+
+            DateTime now = DateTime.Now;
+            if (filter == "7days")
+            {
+                var limitDate = now.Date.AddDays(-7);
+                query = query.Where(s => s.CreatedAt >= limitDate);
+            }
+            else if (filter == "1month")
+            {
+                var limitDate = now.Date.AddMonths(-1);
+                query = query.Where(s => s.CreatedAt >= limitDate);
+            }
+            else if (filter == "3months")
+            {
+                var limitDate = now.Date.AddMonths(-3);
+                query = query.Where(s => s.CreatedAt >= limitDate);
+            }
+            else if (filter == "custom")
+            {
+                if (startDate.HasValue)
+                {
+                    query = query.Where(s => s.CreatedAt >= startDate.Value.Date);
+                }
+                if (endDate.HasValue)
+                {
+                    var endOfDay = endDate.Value.Date.AddDays(1).AddTicks(-1);
+                    query = query.Where(s => s.CreatedAt <= endOfDay);
+                }
+            }
+
+            var logs = await query.OrderByDescending(s => s.CreatedAt).ToListAsync();
+
+            // Calculate summaries
+            int totalSold = 0;
+            decimal totalRevenue = 0;
+            var productSalesMap = new Dictionary<int, (Product Product, int Quantity, decimal Revenue)>();
+
+            foreach (var log in logs)
+            {
+                int qty = Math.Abs(log.Delta ?? 0);
+                totalSold += qty;
+
+                // Find corresponding UnitPrice from ExportReceiptDetails if available
+                decimal price = 0;
+                if (log.ExportReceipt != null && log.ExportReceipt.ExportReceiptDetails != null)
+                {
+                    var detail = log.ExportReceipt.ExportReceiptDetails
+                        .FirstOrDefault(d => d.ProductId == log.ProductId);
+                    if (detail != null)
+                    {
+                        price = detail.UnitPrice ?? 0;
+                    }
+                }
+                
+                // Fallback to product sale price if unit price not found
+                if (price == 0 && log.Product != null)
+                {
+                    price = log.Product.SalePrice ?? 0;
+                }
+
+                decimal revenue = qty * price;
+                totalRevenue += revenue;
+
+                if (log.ProductId.HasValue && log.Product != null)
+                {
+                    int pId = log.ProductId.Value;
+                    if (productSalesMap.ContainsKey(pId))
+                    {
+                        var entry = productSalesMap[pId];
+                        entry.Quantity += qty;
+                        entry.Revenue += revenue;
+                        productSalesMap[pId] = entry;
+                    }
+                    else
+                    {
+                        productSalesMap[pId] = (log.Product, qty, revenue);
+                    }
+                }
+            }
+
+            var topSellingProducts = productSalesMap.Values
+                .OrderByDescending(x => x.Quantity)
+                .Take(5)
+                .Select(x => new SalesStatViewModel
+                {
+                    ProductName = x.Product.Name ?? "Sản phẩm không tên",
+                    ProductImage = x.Product.ProductImages != null && x.Product.ProductImages.Any()
+                        ? x.Product.ProductImages.OrderBy(pi => pi.DisplayOrder).FirstOrDefault()?.Img
+                        : "",
+                    Quantity = x.Quantity,
+                    Revenue = x.Revenue
+                })
+                .ToList();
+
+            // Group sales by day/date for Chart
+            var chartData = logs
+                .Where(s => s.CreatedAt.HasValue)
+                .GroupBy(s => s.CreatedAt.Value.Date)
+                .OrderBy(g => g.Key)
+                .Select(g => new ChartDataPoint
+                {
+                    Date = g.Key.ToString("dd/MM/yyyy"),
+                    Quantity = g.Sum(s => Math.Abs(s.Delta ?? 0)),
+                    Revenue = g.Sum(s => {
+                        int qty = Math.Abs(s.Delta ?? 0);
+                        decimal price = 0;
+                        if (s.ExportReceipt != null && s.ExportReceipt.ExportReceiptDetails != null)
+                        {
+                            var detail = s.ExportReceipt.ExportReceiptDetails
+                                .FirstOrDefault(d => d.ProductId == s.ProductId);
+                            if (detail != null)
+                            {
+                                price = detail.UnitPrice ?? 0;
+                            }
+                        }
+                        if (price == 0 && s.Product != null)
+                        {
+                            price = s.Product.SalePrice ?? 0;
+                        }
+                        return qty * price;
+                    })
+                })
+                .ToList();
+
+            ViewBag.Filter = filter;
+            ViewBag.StartDate = startDate?.ToString("yyyy-MM-dd");
+            ViewBag.EndDate = endDate?.ToString("yyyy-MM-dd");
+            ViewBag.TotalSold = totalSold;
+            ViewBag.TotalRevenue = totalRevenue;
+            ViewBag.TopSelling = topSellingProducts;
+            ViewBag.ChartData = chartData;
+
+            return View(logs);
+        }
+
         private async Task AddProductSpecification(int productId, int? categoryId, string attributeName, string value)
         {
             if (string.IsNullOrEmpty(value)) return;
@@ -414,5 +558,20 @@ namespace ElectricStore_Project.Areas.Admin.Controllers
             };
             _context.ProductSpecificationMappings.Add(mapping);
         }
+    }
+
+    public class SalesStatViewModel
+    {
+        public string ProductName { get; set; } = "";
+        public string? ProductImage { get; set; }
+        public int Quantity { get; set; }
+        public decimal Revenue { get; set; }
+    }
+
+    public class ChartDataPoint
+    {
+        public string Date { get; set; } = "";
+        public int Quantity { get; set; }
+        public decimal Revenue { get; set; }
     }
 }

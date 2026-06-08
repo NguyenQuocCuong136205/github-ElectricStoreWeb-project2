@@ -14,18 +14,10 @@ namespace ElectricStore_Project.Repositories.Customers
             _context = context;
         }
 
+
+        // index 1
         public async Task<UserLoginDataDTO?> GetUserByEmailForLoginAsync(string email)
         {
-            //return await _context.Users
-            //    .Select(p => new UserLoginDataDTO
-            //    {
-            //        Id = p.Id,
-            //        FullName = p.FullName,
-            //        Email = p.Email,
-            //        PasswordHash = p.PasswordHash,
-            //        Role = p.RoleId,
-            //        IsActive = p.IsActive
-            //    }).FirstOrDefaultAsync();
             var query = _context.Users
                 .Where(u => u.Email == email)
                 .Select(p => new UserLoginDataDTO
@@ -36,10 +28,12 @@ namespace ElectricStore_Project.Repositories.Customers
                     PasswordHash = p.PasswordHash,
                     Role = p.RoleId,
                     IsActive = p.IsActive
-                }).FirstOrDefaultAsync();
+                });
 
             var qeuryString = query.ToString();
-            return await query;
+            Console.WriteLine(qeuryString);
+
+            return await query.FirstOrDefaultAsync();
         }
 
         public async Task<IEnumerable<ShowableCustomerInfor>> GetAllCustomersAsync()
@@ -72,6 +66,7 @@ namespace ElectricStore_Project.Repositories.Customers
             return await _context.Users.FirstOrDefaultAsync(u => u.Email == email);
         }
 
+        // index 2
         public async Task<User?> GetCustomerByPhoneAsync(string phone)
         {
             return await _context.Users.FirstOrDefaultAsync(u => u.Phone == phone && u.RoleId == 2);

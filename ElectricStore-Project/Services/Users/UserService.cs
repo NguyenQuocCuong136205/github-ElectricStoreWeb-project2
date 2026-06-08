@@ -27,7 +27,9 @@ namespace ElectricStore_Project.Services.Users
         }
         public async Task<LoginResultDTO> LoginAsync(LoginRequestDTO loginRequest)
         {
+            Console.WriteLine("-------------------query with index start at here-------------------");
             var user = await _customerRepository.GetUserByEmailForLoginAsync(loginRequest.Email);
+            Console.WriteLine("-------------------query with index end at here-------------------");
 
             if (user == null)
             {

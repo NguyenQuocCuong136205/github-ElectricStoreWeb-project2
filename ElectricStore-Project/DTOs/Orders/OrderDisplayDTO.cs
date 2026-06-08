@@ -22,6 +22,8 @@ namespace ElectricStore_Project.DTOs.Orders
         public int? PaymentStatusId { get; set; }
         public string PaymentStatusName { get; set; } = string.Empty;
         public DateTime? CreateAt { get; set; }
+        public string ProductImage { get; set; } = string.Empty;
+        public int ProductId { get; set; }
         public List<OrderDetailDisplayDTO> OrderDetails { get; set; } = new List<OrderDetailDisplayDTO>();
     }
 }

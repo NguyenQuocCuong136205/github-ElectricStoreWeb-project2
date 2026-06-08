@@ -22,6 +22,7 @@ namespace ElectricStore_Project.Repositories.Carts
                 .FirstOrDefaultAsync(c => c.Id == cartId);
         }
 
+        // index
         public async Task<Cart?> GetCartByUserIdAsync(int userId)
         {
             return await _context.Carts

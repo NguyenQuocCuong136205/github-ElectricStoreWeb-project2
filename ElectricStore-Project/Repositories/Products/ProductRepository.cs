@@ -45,6 +45,7 @@ namespace ElectricStore_Project.Repositories.Products
                 .ToListAsync();
         }
 
+        // index
         public async Task<IEnumerable<ElectricStore_Project.Models.Product>> GetProductsByCategoryIdAsync(int categoryId)
         {
             return await _context.Products

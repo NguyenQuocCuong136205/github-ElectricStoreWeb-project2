@@ -23,6 +23,7 @@ namespace ElectricStore_Project.Repositories.Brands
             return brand;
         }
 
+        // index
         public async Task<Brand?> GetBrandByNameAsync(string name)
         {
             var brand = await _context.Brands.SingleOrDefaultAsync(b => b.BrandName == name);

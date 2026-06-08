@@ -104,12 +104,6 @@
                         <div class="fw-bold text-dark"><i class="bi bi-globe me-2 text-info"></i>@Model.MadeIn</div>
                     </div>
                 </div>
-                <div class="col-6">
-                    <div class="border rounded-3 p-3 bg-white h-100">
-                        <div class="small text-secondary fw-semibold mb-1">Nhà cung cấp</div>
-                        <div class="fw-bold text-dark"><i class="bi bi-building me-2 text-primary"></i>@Model.SupplierName</div>
-                    </div>
-                </div>
             </div>
 
             <!-- Free Gifts Card -->
@@ -120,6 +114,7 @@
                         <div class="bg-success rounded-circle p-2 text-white d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
                             <i class="bi bi-gift-fill fs-5"></i>
                         </div>
+
                         <div>
                             <h6 class="fw-bold text-success mb-1">Quà tặng ưu đãi đi kèm</h6>
                             <p class="text-secondary small mb-0 fw-medium">@Model.GiftInfo</p>
@@ -184,22 +179,124 @@
             </form>
         </div>
 
-        <!-- FULL WIDTH: Description -->
+        <!-- FULL WIDTH: Description & Specifications Tabs -->
         <div class="col-12 mt-5">
-            <div class="card border-0 shadow-sm rounded-4">
-                <div class="card-header bg-white py-4 border-bottom border-light">
-                    <h4 class="mb-0 fw-bold text-dark d-flex align-items-center">
-                        <i class="bi bi-file-text text-primary me-2"></i> Chi Tiết & Mô Tả Sản Phẩm
-                    </h4>
+            <div class="card border-0 shadow-sm rounded-4 overflow-hidden border">
+                <div class="card-header bg-white p-0 border-bottom">
+                    <ul class="nav nav-tabs nav-justified border-bottom-0" id="productDetailsTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active py-3.5 fw-bold text-uppercase fs-6 border-0 rounded-0 d-flex align-items-center justify-content-center gap-2" 
+                                    id="description-tab" data-bs-toggle="tab" data-bs-target="#description-pane" 
+                                    type="button" role="tab" aria-controls="description-pane" aria-selected="true" style="transition: all 0.2s;">
+                                <i class="bi bi-file-text-fill"></i> Mô tả sản phẩm
+                            </button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link py-3.5 fw-bold text-uppercase fs-6 border-0 rounded-0 d-flex align-items-center justify-content-center gap-2" 
+                                    id="specs-tab" data-bs-toggle="tab" data-bs-target="#specs-pane" 
+                                    type="button" role="tab" aria-controls="specs-pane" aria-selected="false" style="transition: all 0.2s;">
+                                <i class="bi bi-list-stars"></i> Thông số kỹ thuật
+                            </button>
+                        </li>
+                    </ul>
                 </div>
                 <div class="card-body p-4 text-secondary leading-relaxed" style="line-height: 1.8;">
-                    @if (!string.IsNullOrEmpty(Model.Description))
+                    <div class="tab-content" id="productDetailsTabsContent">
+                        <!-- Description Pane -->
+                        <div class="tab-pane fade show active" id="description-pane" role="tabpanel" aria-labelledby="description-tab" tabindex="0">
+                            @if (!string.IsNullOrEmpty(Model.Description))
+                            {
+                                @Html.Raw(Model.Description.Replace("\n", "<br/>"))
+                            }
+                            else
+                            {
+                                <div class="text-center py-4 text-muted">
+                                    <i class="bi bi-file-earmark-text fs-2 d-block mb-2 opacity-50"></i>
+                                    <span class="italic">Mô tả sản phẩm đang được cập nhật...</span>
+                                </div>
+                            }
+                        </div>
+                        
+                        <!-- Specifications Pane -->
+                        <div class="tab-pane fade" id="specs-pane" role="tabpanel" aria-labelledby="specs-tab" tabindex="0">
+                            @if (Model.Specifications != null && Model.Specifications.Any())
+                            {
+                                <div class="table-responsive rounded-3 overflow-hidden border">
+                                    <table class="table table-striped table-hover align-middle mb-0">
+                                        <tbody>
+                                            @foreach (var spec in Model.Specifications)
+                                            {
+                                                <tr>
+                                                    <td class="fw-semibold text-dark py-3 px-4 bg-light border-end" style="width: 30%">@spec.AttributeName</td>
+                                                    <td class="py-3 px-4">@spec.Value</td>
+                                                </tr>
+                                            }
+                                        </tbody>
+                                    </table>
+                                </div>
+                            }
+                            else
+                            {
+                                <div class="text-center py-4 text-muted">
+                                    <i class="bi bi-sliders2 fs-2 d-block mb-2 opacity-50"></i>
+                                    <span class="italic">Thông số kỹ thuật đang được cập nhật...</span>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Comments Section -->
+        <div class="col-12 mt-4">
+            <div class="card border-0 shadow-sm rounded-4 border">
+                <div class="card-header bg-white py-4 border-bottom border-light">
+                    <h4 class="mb-0 fw-bold text-dark d-flex align-items-center">
+                        <i class="bi bi-chat-left-text text-primary me-2"></i> Bình luận của khách hàng (@Model.Comments.Count)
+                    </h4>
+                </div>
+                <div class="card-body p-4">
+                    @if (Model.Comments != null && Model.Comments.Any())
                     {
-                        @Html.Raw(Model.Description.Replace("\n", "<br/>"))
+                        <div class="d-flex flex-column gap-4">
+                            @foreach (var comment in Model.Comments)
+                            {
+                                <div class="pb-4 border-bottom border-light last-border-none">
+                                    <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-2">
+                                        <div>
+                                            <h6 class="fw-bold text-dark mb-1">@comment.UserName</h6>
+                                            <div class="text-warning small d-flex gap-0.5">
+                                                @for (int i = 1; i <= 5; i++)
+                                                {
+                                                    if (i <= (int)comment.Rating)
+                                                    {
+                                                        <i class="bi bi-star-fill"></i>
+                                                    }
+                                                    else
+                                                    {
+                                                        <i class="bi bi-star"></i>
+                                                    }
+                                                }
+                                                <span class="text-dark small ms-2 fw-semibold">(@comment.Rating.ToString("0.0") ★)</span>
+                                            </div>
+                                        </div>
+                                        <span class="text-secondary small">
+                                            <i class="bi bi-calendar3 me-1"></i>@comment.CreateAt.ToString("dd/MM/yyyy HH:mm")
+                                        </span>
+                                    </div>
+                                    <p class="text-secondary leading-relaxed mb-0" style="font-size: 14.5px;">@comment.Content</p>
+                                </div>
+                            }
+                        </div>
                     }
                     else
                     {
-                        <span class="text-muted italic">Mô tả sản phẩm đang được cập nhật...</span>
+                        <div class="text-center py-5 text-muted">
+                            <i class="bi bi-chat-left-dots fs-1 d-block mb-3 opacity-30"></i>
+                            <h6 class="fw-semibold">Chưa có bình luận nào cho sản phẩm này</h6>
+                            <p class="small mb-0">Hãy là người mua hàng đầu tiên để lại đánh giá về sản phẩm này!</p>
+                        </div>
                     }
                 </div>
             </div>
@@ -337,6 +434,30 @@
     }
     .animate-transition {
         transition: transform 0.25s ease !important;
+    }
+
+    /* Premium Tabs styling */
+    #productDetailsTabs .nav-link {
+        color: #495057;
+        background-color: #f8f9fa;
+        border-bottom: 2px solid transparent !important;
+    }
+    #productDetailsTabs .nav-link:hover {
+        background-color: #e9ecef;
+        color: #0d6efd;
+    }
+    #productDetailsTabs .nav-link.active {
+        color: #0d6efd !important;
+        background-color: #ffffff !important;
+        border-bottom: 3px solid #0d6efd !important;
+    }
+    .py-3\.5 {
+        padding-top: 0.85rem !important;
+        padding-bottom: 0.85rem !important;
+    }
+    .last-border-none:last-child {
+        border-bottom: none !important;
+        padding-bottom: 0 !important;
     }
 </style>
 

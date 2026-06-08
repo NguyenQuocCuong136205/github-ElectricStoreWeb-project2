@@ -1,0 +1,423 @@
+@model IEnumerable<ElectricStore_Project.Models.StockLog>
+@{
+    ViewData["Title"] = "Thống kê Sản phẩm Đã bán";
+    var filter = ViewBag.Filter as string ?? "all";
+    var startDate = ViewBag.StartDate as string;
+    var endDate = ViewBag.EndDate as string;
+    var totalSold = (int)(ViewBag.TotalSold ?? 0);
+    var totalRevenue = (decimal)(ViewBag.TotalRevenue ?? 0);
+    var topSelling = ViewBag.TopSelling as List<ElectricStore_Project.Areas.Admin.Controllers.SalesStatViewModel> ?? new List<ElectricStore_Project.Areas.Admin.Controllers.SalesStatViewModel>();
+    var chartData = ViewBag.ChartData as List<ElectricStore_Project.Areas.Admin.Controllers.ChartDataPoint> ?? new List<ElectricStore_Project.Areas.Admin.Controllers.ChartDataPoint>();
+}
+
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4 flex-wrap gap-3">
+        <div>
+            <h2 class="mb-1 text-primary fw-bold"><i class="bi bi-graph-up-arrow me-2"></i>Thống kê Sản phẩm Đã bán</h2>
+            <nav aria-label="breadcrumb">
+                <ol class="breadcrumb mb-0">
+                    <li class="breadcrumb-item"><a asp-area="Admin" asp-controller="Home" asp-action="Index">Admin</a></li>
+                    <li class="breadcrumb-item"><a asp-area="Admin" asp-controller="Product" asp-action="Index">Sản phẩm</a></li>
+                    <li class="breadcrumb-item active" aria-current="page">Thống kê</li>
+                </ol>
+            </nav>
+        </div>
+    </div>
+
+    <!-- Filter Card -->
+    <div class="card shadow-sm border-0 rounded-3 mb-4 p-4 bg-white border">
+        <form method="get" asp-action="Statistics" id="filterForm">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-6 col-md-12">
+                    <label class="form-label small fw-bold text-uppercase text-secondary tracking-wider"><i class="bi bi-calendar-event text-primary me-1"></i>Chọn khoảng thời gian</label>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="submit" name="filter" value="all" class="btn rounded-pill px-4 py-2 @(filter == "all" ? "btn-primary fw-bold text-white shadow-sm" : "btn-outline-secondary")">Tất cả</button>
+                        <button type="submit" name="filter" value="7days" class="btn rounded-pill px-4 py-2 @(filter == "7days" ? "btn-primary fw-bold text-white shadow-sm" : "btn-outline-secondary")">1 tuần qua</button>
+                        <button type="submit" name="filter" value="1month" class="btn rounded-pill px-4 py-2 @(filter == "1month" ? "btn-primary fw-bold text-white shadow-sm" : "btn-outline-secondary")">1 tháng qua</button>
+                        <button type="submit" name="filter" value="3months" class="btn rounded-pill px-4 py-2 @(filter == "3months" ? "btn-primary fw-bold text-white shadow-sm" : "btn-outline-secondary")">3 tháng qua</button>
+                        <button type="button" id="btnCustom" class="btn rounded-pill px-4 py-2 @(filter == "custom" ? "btn-primary fw-bold text-white shadow-sm" : "btn-outline-secondary")">Tùy chỉnh...</button>
+                    </div>
+                </div>
+
+                <div class="col-lg-6 col-md-12" id="customDateRange" style="display: @(filter == "custom" ? "block" : "none");">
+                    <div class="row g-2">
+                        <input type="hidden" name="filter" id="filterType" value="@filter" />
+                        <div class="col-6">
+                            <label class="form-label small text-secondary fw-semibold">Từ ngày</label>
+                            <input type="date" name="startDate" class="form-control rounded-pill px-3" value="@startDate" />
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small text-secondary fw-semibold">Đến ngày</label>
+                            <div class="input-group">
+                                <input type="date" name="endDate" class="form-control rounded-pill px-3 me-2" value="@endDate" />
+                                <button type="submit" class="btn btn-warning rounded-pill px-4 text-dark fw-semibold">Lọc</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </form>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="row g-3 mb-4">
+        <!-- Revenue Card -->
+        <div class="col-md-4">
+            <div class="card border-0 rounded-3 text-white overflow-hidden shadow-sm h-100" style="background: linear-gradient(135deg, #10b981, #059669);">
+                <div class="card-body p-4 position-relative">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h6 class="card-subtitle text-uppercase tracking-wider fw-bold text-white-50 m-0">Doanh thu bán ra</h6>
+                        <span class="fs-4 bg-white bg-opacity-20 rounded-circle px-2.5 py-1"><i class="bi bi-cash-stack"></i></span>
+                    </div>
+                    <h2 class="card-title fw-bold m-0 mb-1">@totalRevenue.ToString("N0") ₫</h2>
+                    <p class="card-text small text-white-50 m-0">Dựa trên đơn giá xuất thực tế</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quantity Card -->
+        <div class="col-md-4">
+            <div class="card border-0 rounded-3 text-white overflow-hidden shadow-sm h-100" style="background: linear-gradient(135deg, #3b82f6, #1d4ed8);">
+                <div class="card-body p-4 position-relative">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h6 class="card-subtitle text-uppercase tracking-wider fw-bold text-white-50 m-0">Số lượng đã bán</h6>
+                        <span class="fs-4 bg-white bg-opacity-20 rounded-circle px-2.5 py-1"><i class="bi bi-box-seam-fill"></i></span>
+                    </div>
+                    <h2 class="card-title fw-bold m-0 mb-1">@totalSold.ToString("N0") chiếc</h2>
+                    <p class="card-text small text-white-50 m-0">Tổng số sản phẩm trừ khỏi kho</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Order Card -->
+        <div class="col-md-4">
+            <div class="card border-0 rounded-3 text-white overflow-hidden shadow-sm h-100" style="background: linear-gradient(135deg, #8b5cf6, #6d28d9);">
+                <div class="card-body p-4 position-relative">
+                    <div class="d-flex align-items-center justify-content-between mb-3">
+                        <h6 class="card-subtitle text-uppercase tracking-wider fw-bold text-white-50 m-0">Số lượt giao dịch</h6>
+                        <span class="fs-4 bg-white bg-opacity-20 rounded-circle px-2.5 py-1"><i class="bi bi-cart-check-fill"></i></span>
+                    </div>
+                    <h2 class="card-title fw-bold m-0 mb-1">@Model.Count().ToString("N0") lượt</h2>
+                    <p class="card-text small text-white-50 m-0">Số lần xuất hàng theo phiếu</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Charts & Best Sellers -->
+    <div class="row g-4 mb-4">
+        <!-- Dynamic Chart -->
+        <div class="col-lg-8">
+            <div class="card border-0 shadow-sm rounded-3 bg-white p-4 h-100 border">
+                <h5 class="fw-bold text-dark mb-4 d-flex align-items-center">
+                    <i class="bi bi-activity text-primary me-2"></i> Xu hướng Bán hàng & Doanh thu
+                </h5>
+                <div style="position: relative; height: 320px; width: 100%;">
+                    @if (chartData.Any())
+                    {
+                        <canvas id="salesChart"></canvas>
+                    }
+                    else
+                    {
+                        <div class="d-flex align-items-center justify-content-center h-100 text-muted">
+                            <p class="m-0"><i class="bi bi-exclamation-circle me-1"></i> Không có dữ liệu để hiển thị biểu đồ</p>
+                        </div>
+                    }
+                </div>
+            </div>
+        </div>
+
+        <!-- Top Selling Products -->
+        <div class="col-lg-4">
+            <div class="card border-0 shadow-sm rounded-3 bg-white p-4 h-100 border">
+                <h5 class="fw-bold text-dark mb-4 d-flex align-items-center">
+                    <i class="bi bi-trophy-fill text-warning me-2"></i> Top 5 Sản phẩm Bán chạy
+                </h5>
+                @if (topSelling.Any())
+                {
+                    <div class="d-flex flex-column gap-3">
+                        @{ int rank = 1; }
+                        @foreach (var item in topSelling)
+                        {
+                            <div class="d-flex align-items-center gap-3 p-2 rounded hover-light transition-all">
+                                <div class="position-relative">
+                                    @if (!string.IsNullOrEmpty(item.ProductImage))
+                                    {
+                                        <img src="~/img/@item.ProductImage" alt="@item.ProductName" class="rounded border shadow-sm" style="width: 50px; height: 50px; object-fit: cover;" />
+                                    }
+                                    else
+                                    {
+                                        <div class="rounded border bg-light d-flex align-items-center justify-content-center text-secondary shadow-sm" style="width: 50px; height: 50px;">
+                                            <i class="bi bi-box-seam"></i>
+                                        </div>
+                                    }
+                                    <span class="position-absolute top-0 start-0 translate-middle badge rounded-circle bg-dark text-white fw-bold d-flex align-items-center justify-content-center" style="width: 20px; height: 20px; font-size: 10px;">@rank</span>
+                                </div>
+                                <div class="flex-grow-1 overflow-hidden">
+                                    <h6 class="fw-bold text-truncate text-dark mb-0.5" title="@item.ProductName" style="font-size: 14px;">@item.ProductName</h6>
+                                    <div class="d-flex justify-content-between align-items-center small text-secondary">
+                                        <span>Đã bán: <strong class="text-primary fw-semibold">@item.Quantity</strong></span>
+                                        <span class="text-success fw-bold">@item.Revenue.ToString("N0") ₫</span>
+                                    </div>
+                                </div>
+                            </div>
+                            rank++;
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="d-flex align-items-center justify-content-center h-100 text-muted py-5">
+                        <p class="m-0"><i class="bi bi-exclamation-circle me-1"></i> Chưa có sản phẩm nào được bán ra</p>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Details Table -->
+    <div class="card shadow-sm border-0 rounded-3 overflow-hidden border">
+        <div class="card-header bg-primary text-white py-3">
+            <h5 class="mb-0 fw-semibold d-flex align-items-center">
+                <i class="bi bi-list-ul me-2"></i> Nhật Ký Sản Phẩm Bán Ra Chi Tiết
+            </h5>
+        </div>
+        <div class="card-body p-0">
+            <div class="table-responsive">
+                <table class="table table-striped table-hover align-middle mb-0">
+                    <thead class="table-light border-bottom">
+                        <tr>
+                            <th scope="col" class="py-3 px-4 text-center" style="width: 5%">STT</th>
+                            <th scope="col" class="py-3 px-3">Thời gian</th>
+                            <th scope="col" class="py-3 px-3">Sản phẩm</th>
+                            <th scope="col" class="py-3 px-3 text-center">Mã Phiếu Xuất</th>
+                            <th scope="col" class="py-3 px-3 text-center" style="width: 12%">Số lượng</th>
+                            <th scope="col" class="py-3 px-3 text-end" style="width: 15%">Đơn giá bán</th>
+                            <th scope="col" class="py-3 px-4 text-end" style="width: 18%">Thành tiền</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @if (Model.Any())
+                        {
+                            int index = 1;
+                            foreach (var item in Model)
+                            {
+                                int qtySold = Math.Abs(item.Delta ?? 0);
+                                decimal unitPrice = 0;
+                                if (item.ExportReceipt != null && item.ExportReceipt.ExportReceiptDetails != null)
+                                {
+                                    var detail = item.ExportReceipt.ExportReceiptDetails.FirstOrDefault(d => d.ProductId == item.ProductId);
+                                    if (detail != null)
+                                    {
+                                        unitPrice = detail.UnitPrice ?? 0;
+                                    }
+                                }
+                                if (unitPrice == 0 && item.Product != null)
+                                {
+                                    unitPrice = item.Product.SalePrice ?? 0;
+                                }
+                                decimal rowTotal = qtySold * unitPrice;
+                                var productImg = item.Product?.ProductImages?.OrderBy(pi => pi.DisplayOrder).FirstOrDefault()?.Img;
+
+                                <tr>
+                                    <th scope="row" class="text-center text-secondary fw-semibold px-4">@index</th>
+                                    <td class="text-secondary small">@(item.CreatedAt.HasValue ? item.CreatedAt.Value.ToString("dd/MM/yyyy HH:mm") : "N/A")</td>
+                                    <td>
+                                        <div class="d-flex align-items-center gap-2">
+                                            @if (!string.IsNullOrEmpty(productImg))
+                                            {
+                                                <img src="~/img/@productImg" alt="@(item.Product?.Name)" class="rounded border" style="width: 38px; height: 38px; object-fit: cover;" />
+                                            }
+                                            else
+                                            {
+                                                <div class="rounded border bg-light d-flex align-items-center justify-content-center text-secondary" style="width: 38px; height: 38px; font-size: 13px;">
+                                                    <i class="bi bi-box"></i>
+                                                </div>
+                                            }
+                                            <span class="fw-semibold text-dark text-truncate" style="max-width: 250px;" title="@(item.Product?.Name)">@(item.Product?.Name ?? "Sản phẩm đã bị xóa")</span>
+                                        </div>
+                                    </td>
+                                    <td class="text-center">
+                                        <span class="badge bg-secondary-subtle text-secondary border border-secondary-subtle px-2 py-1">
+                                            PX-@item.ExportReceiptId
+                                        </span>
+                                    </td>
+                                    <td class="text-center fw-semibold text-primary">
+                                        @qtySold chiếc
+                                    </td>
+                                    <td class="text-end fw-medium text-dark">
+                                        @unitPrice.ToString("N0") ₫
+                                    </td>
+                                    <td class="text-end fw-bold text-success px-4">
+                                        @rowTotal.ToString("N0") ₫
+                                    </td>
+                                </tr>
+                                index++;
+                            }
+                        }
+                        else
+                        {
+                            <tr>
+                                <td colspan="7" class="text-center py-5 text-muted">
+                                    <i class="bi bi-inbox fs-2 d-block mb-2 text-secondary-50"></i>
+                                    <span>Không tìm thấy giao dịch bán ra nào trong khoảng thời gian đã chọn.</span>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .hover-light:hover {
+        background-color: #f8f9fa;
+        cursor: pointer;
+    }
+    .transition-all {
+        transition: all 0.2s ease-in-out;
+    }
+    .tracking-wider {
+        letter-spacing: 0.05em;
+    }
+</style>
+
+@if (chartData.Any())
+{
+    @section Scripts {
+        <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const customBtn = document.getElementById("btnCustom");
+                const customDiv = document.getElementById("customDateRange");
+                const filterType = document.getElementById("filterType");
+
+                customBtn.addEventListener("click", function() {
+                    filterType.value = "custom";
+                    customDiv.style.display = "block";
+                    // Toggle active classes
+                    document.querySelectorAll("#filterForm button[name='filter']").forEach(btn => {
+                        btn.className = "btn rounded-pill px-4 py-2 btn-outline-secondary";
+                    });
+                    customBtn.className = "btn rounded-pill px-4 py-2 btn-primary fw-bold text-white shadow-sm";
+                });
+
+                // Render Chart.js
+                const chartData = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(chartData));
+                const labels = chartData.map(d => d.Date);
+                const quantities = chartData.map(d => d.Quantity);
+                const revenues = chartData.map(d => d.Revenue);
+
+                const ctx = document.getElementById('salesChart').getContext('2d');
+                new Chart(ctx, {
+                    type: 'line',
+                    data: {
+                        labels: labels,
+                        datasets: [
+                            {
+                                label: 'Doanh thu (₫)',
+                                data: revenues,
+                                borderColor: '#10b981',
+                                backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                                borderWidth: 3,
+                                tension: 0.3,
+                                fill: true,
+                                yAxisID: 'y'
+                            },
+                            {
+                                label: 'Số lượng (chiếc)',
+                                data: quantities,
+                                borderColor: '#3b82f6',
+                                backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                                borderWidth: 3,
+                                tension: 0.3,
+                                fill: true,
+                                yAxisID: 'y1'
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: {
+                            mode: 'index',
+                            intersect: false,
+                        },
+                        scales: {
+                            y: {
+                                type: 'linear',
+                                display: true,
+                                position: 'left',
+                                grid: {
+                                    drawOnChartArea: true,
+                                },
+                                ticks: {
+                                    callback: function(value) {
+                                        return value.toLocaleString() + ' ₫';
+                                    }
+                                }
+                            },
+                            y1: {
+                                type: 'linear',
+                                display: true,
+                                position: 'right',
+                                grid: {
+                                    drawOnChartArea: false, // only want the grid lines for one axis
+                                },
+                                ticks: {
+                                    callback: function(value) {
+                                        return value + ' chiếc';
+                                    }
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        let label = context.dataset.label || '';
+                                        if (label) {
+                                            label += ': ';
+                                        }
+                                        if (context.datasetIndex === 0) {
+                                            label += context.parsed.y.toLocaleString() + ' ₫';
+                                        } else {
+                                            label += context.parsed.y + ' chiếc';
+                                        }
+                                        return label;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            });
+        </script>
+    }
+}
+else
+{
+    @section Scripts {
+        <script>
+            document.addEventListener("DOMContentLoaded", function () {
+                const customBtn = document.getElementById("btnCustom");
+                const customDiv = document.getElementById("customDateRange");
+                const filterType = document.getElementById("filterType");
+
+                customBtn.addEventListener("click", function() {
+                    filterType.value = "custom";
+                    customDiv.style.display = "block";
+                    document.querySelectorAll("#filterForm button[name='filter']").forEach(btn => {
+                        btn.className = "btn rounded-pill px-4 py-2 btn-outline-secondary";
+                    });
+                    customBtn.className = "btn rounded-pill px-4 py-2 btn-primary fw-bold text-white shadow-sm";
+                });
+            });
+        </script>
+    }
+}

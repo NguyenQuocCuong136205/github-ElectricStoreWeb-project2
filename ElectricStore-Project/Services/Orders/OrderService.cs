@@ -291,6 +291,18 @@ namespace ElectricStore_Project.Services.Orders
 
         private OrderDisplayDTO MapToOrderDisplayDTO(Order order)
         {
+            var firstDetail = order.OrderDetails.FirstOrDefault();
+            string firstImg = "";
+            int firstProductId = 0;
+            if (firstDetail != null)
+            {
+                firstProductId = firstDetail.ProductId ?? 0;
+                if (firstDetail.Product != null && firstDetail.Product.ProductImages != null && firstDetail.Product.ProductImages.Any())
+                {
+                    firstImg = firstDetail.Product.ProductImages.OrderBy(pi => pi.DisplayOrder).FirstOrDefault()?.Img ?? "";
+                }
+            }
+
             return new OrderDisplayDTO
             {
                 Id = order.Id,
@@ -309,6 +321,8 @@ namespace ElectricStore_Project.Services.Orders
                 PaymentStatusId = order.PaymentStatus,
                 PaymentStatusName = order.PaymentStatusNavigation != null ? (order.PaymentStatusNavigation.Type ?? "N/A") : "N/A",
                 CreateAt = order.CreateAt,
+                ProductId = firstProductId,
+                ProductImage = firstImg,
                 OrderDetails = order.OrderDetails.Select(od => new OrderDetailDisplayDTO
                 {
                     Id = od.Id,

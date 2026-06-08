@@ -1,4 +1,4 @@
-﻿using ElectricStore_Project.Models;
+using ElectricStore_Project.Models;
 
 namespace ElectricStore_Project.DTOs.Products
 {
@@ -23,5 +23,21 @@ namespace ElectricStore_Project.DTOs.Products
         public string? Description { get; set; }
         public bool IsActive { get; set; }
         public List<string> ImageList { get; set; } = new List<string>();
+        public List<ProductSpecificationDTO> Specifications { get; set; } = new List<ProductSpecificationDTO>();
+        public List<ProductCommentDTO> Comments { get; set; } = new List<ProductCommentDTO>();
+    }
+
+    public class ProductSpecificationDTO
+    {
+        public string AttributeName { get; set; } = "";
+        public string Value { get; set; } = "";
+    }
+
+    public class ProductCommentDTO
+    {
+        public string UserName { get; set; } = "";
+        public string Content { get; set; } = "";
+        public decimal Rating { get; set; }
+        public DateTime CreateAt { get; set; }
     }
 }

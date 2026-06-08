@@ -1,7 +1,68 @@
+@using ElectricStore_Project.DTOs.Products;
 @model List<ElectricStore_Project.DTOs.Products.ProductDisplayDTO>
 
 @{
     ViewData["Title"] = "Điện máy ElectriStore - Sản phẩm được tìm thấy:";
+
+    // local helper function for rendering cards using async Task to support TagHelpers
+    async Task RenderProductCard(ProductDisplayDTO product, string sectionBadge = null, string badgeClass = null, string wrapperClass = "")
+    {
+        <div class="col product-card-wrapper @wrapperClass">
+            <a asp-controller="Product" asp-action="Details" asp-route-id="@product.Id">
+                <div class="product-card p-3">
+                    <div class="w-100 position-relative">
+                        <!-- Custom Section Badge (New, Hot, Rating) -->
+                        @if (!string.IsNullOrEmpty(sectionBadge) && !string.IsNullOrEmpty(badgeClass))
+                        {
+                            <span class="custom-section-badge @badgeClass">@sectionBadge</span>
+                        }
+
+                        <!-- Installment Tag -->
+                        @if (!string.IsNullOrEmpty(product.IstallmentTag))
+                        {
+                            <span class="installment-badge">@product.IstallmentTag</span>
+                        }
+
+                        <!-- Sharp Product Image Container -->
+                        <div class="img-container rounded-3 mb-3">
+                            <img src="@Url.Content("~/img/" + (product.ImageList != null && product.ImageList.Any() ? product.ImageList[0] : "baner.png"))" alt="@product.Name" loading="lazy" />
+                        </div>
+
+                        <!-- Product Title -->
+                        <div class="product-name-title d-block" title="@product.Name">
+                            @product.Name
+                        </div>
+
+                        <!-- Pricing Row -->
+                        <div class="d-flex align-items-baseline flex-wrap">
+                            <span class="price-promo">@product.SalePrice.ToString("N0")₫</span>
+                            @if (product.OriginalPrice > product.SalePrice)
+                            {
+                                <span class="price-original">@product.OriginalPrice.ToString("N0")₫</span>
+                            }
+                        </div>
+
+                        <!-- Premium Free Gift Badge -->
+                        @if (!string.IsNullOrEmpty(product.GiftInfo))
+                        {
+                            <div class="gift-box">
+                                <i class="bi bi-gift-fill text-success"></i>
+                                <span class="text-truncate" title="@product.GiftInfo">@product.GiftInfo</span>
+                            </div>
+                        }
+                    </div>
+
+                    <!-- Bottom Stars & Sales Review Block -->
+                    <div class="review-line mt-auto">
+                        <span class="fw-semibold">@product.Rating</span>
+                        <i class="bi bi-star-fill star-icon"></i>
+                        <span class="divider">|</span>
+                        <span>Đã bán @product.SalceCount</span>
+                    </div>
+                </div>
+            </a>
+        </div>
+    }
 }
 
 <style>
@@ -223,68 +284,9 @@
 
     <!-- Responsive Grid Layout (4 columns on Desktop, 2 columns on Mobile) -->
     <div class="row row-cols-2 row-cols-md-4 g-3 g-md-4" id="product-grid">
-        @for (int i = 0; i < Model.Count; i++)
+        @foreach (var product in Model)
         {
-            var product = Model[i];
-            var isHidden = ViewData["SearchQuery"] == null && i >= 8; // Only hide items starting from index 8 if not searching
-
-            <div class="col product-card-wrapper @(isHidden ? "d-none" : "")" data-index="@i">
-                <div class="product-card p-3">
-                    <div class="w-100 position-relative">
-                        <!-- Installment Tag -->
-                        @if (!string.IsNullOrEmpty(product.IstallmentTag))
-                        {
-                            <span class="installment-badge">@product.IstallmentTag</span>
-                        }
-
-                        <!-- Sharp Product Image Container -->
-                        <div class="img-container rounded-3 mb-3">
-                            <img src="https://images.unsplash.com/photo-1546868871-7041f2a55e12?auto=format&fit=crop&q=80&w=400" alt="@product.Name" loading="lazy" />
-                        </div>
-
-                        <!-- Config Specification Badge -->
-                        @* @if (!string.IsNullOrEmpty(product.spec))
-                            {
-                                <span class="specs-badge">@product.Specifications</span>
-                            } *@
-
-                        <!-- Clickable Title -->
-                        <a asp-controller="Product"
-                           asp-action="Details"
-                           asp-route-id="@product.Id"
-                           class="product-name-title d-block"
-                           title="@product.Name">
-                            @product.Name
-                        </a>
-
-                        <!-- Pricing Row -->
-                        <div class="d-flex align-items-baseline flex-wrap">
-                            <span class="price-promo">@product.SalePrice.ToString("N0")₫</span>
-                            @if (product.OriginalPrice > product.SalePrice)
-                            {
-                                <span class="price-original">@product.OriginalPrice.ToString("N0")₫</span>
-                            }
-                        </div>
-
-                        <!-- Premium Free Gift Badge -->
-                        @if (!string.IsNullOrEmpty(product.GiftInfo))
-                        {
-                            <div class="gift-box">
-                                <i class="bi bi-gift-fill text-success"></i>
-                                <span class="text-truncate" title="@product.GiftInfo">@product.GiftInfo</span>
-                            </div>
-                        }
-                    </div>
-
-                    <!-- Bottom Stars & Sales Review Block -->
-                    <div class="review-line mt-auto">
-                        <span class="fw-semibold">@product.Rating</span>
-                        <i class="bi bi-star-fill star-icon"></i>
-                        <span class="divider">|</span>
-                        <span>Đã bán @product.SalceCount</span>
-                    </div>
-                </div>
-            </div>
+            await RenderProductCard(product, "BÁN CHẠY", "badge-hot");
         }
     </div>
 

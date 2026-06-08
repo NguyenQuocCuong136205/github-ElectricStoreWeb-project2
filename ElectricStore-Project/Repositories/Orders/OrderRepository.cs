@@ -25,7 +25,8 @@ namespace ElectricStore_Project.Repositories.Orders
                 .Include(o => o.PaymentMethodNavigation)
                 .Include(o => o.PaymentStatusNavigation)
                 .Include(o => o.OrderDetails)
-                    .ThenInclude(od => od.Product)
+                    .ThenInclude(od => od.Product!)
+                        .ThenInclude(p => p.ProductImages)
                 .OrderByDescending(o => o.CreateAt)
                 .ToListAsync();
         }
@@ -45,6 +46,7 @@ namespace ElectricStore_Project.Repositories.Orders
                 .FirstOrDefaultAsync(o => o.Id == id);
         }
 
+        // index
         public async Task<IEnumerable<Order>> GetOrdersByUserIdAsync(int userId)
         {
             return await _context.Orders
