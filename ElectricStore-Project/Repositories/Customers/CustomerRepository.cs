@@ -1,4 +1,4 @@
-﻿using ElectricStore_Project.DTOs.Customers;
+using ElectricStore_Project.DTOs.Customers;
 using ElectricStore_Project.DTOs.Login;
 using ElectricStore_Project.Models;
 using Microsoft.EntityFrameworkCore;
@@ -113,6 +113,19 @@ namespace ElectricStore_Project.Repositories.Customers
                     return false;
                 }
                 _context.Users.Remove(customer);
+                return await _context.SaveChangesAsync() > 0;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        public async Task<bool> UpdateCustomerAsync(User user)
+        {
+            try
+            {
+                _context.Users.Update(user);
                 return await _context.SaveChangesAsync() > 0;
             }
             catch

@@ -10,6 +10,7 @@ namespace ElectricStore_Project.DTOs.Carts
         public int Quantity { get; set; }
         public decimal SalePrice { get; set; }
         public decimal SubTotal => Quantity * SalePrice;
+        //public string imgUrl { get; set; }
         
         // Dictionary containing Specification Attribute Name -> Value (e.g. "RAM" -> "8GB")
         public Dictionary<string, string> Specifications { get; set; } = new Dictionary<string, string>();

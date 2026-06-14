@@ -1,4 +1,4 @@
-﻿using ElectricStore_Project.DTOs.Customers;
+using ElectricStore_Project.DTOs.Customers;
 using ElectricStore_Project.DTOs.Login;
 using ElectricStore_Project.Models;
 
@@ -15,5 +15,6 @@ namespace ElectricStore_Project.Repositories.Customers
         Task<bool> CreateCustomerAsync(User customer);
         Task<bool> EditCustomerAsync(int id);
         Task<bool> DeteleCustomerAsymc(int id);
+        Task<bool> UpdateCustomerAsync(User user);
     }
 }

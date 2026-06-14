@@ -19,6 +19,7 @@ namespace ElectricStore_Project.Repositories.Carts
             return await _context.Carts
                 .Include(c => c.CartItems)
                     .ThenInclude(ci => ci.Product)
+                    .ThenInclude(ci => ci.ProductImages)
                 .FirstOrDefaultAsync(c => c.Id == cartId);
         }
 

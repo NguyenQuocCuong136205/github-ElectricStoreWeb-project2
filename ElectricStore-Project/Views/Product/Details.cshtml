@@ -109,15 +109,15 @@
             <!-- Free Gifts Card -->
             @if (!string.IsNullOrEmpty(Model.GiftInfo))
             {
-                <div class="card border-success border-opacity-25 rounded-4 bg-success bg-opacity-5 mb-4 shadow-none">
+                <div class="card rounded-4 mb-4 shadow-none" style="border: 1px solid rgba(255, 193, 7, 0.3); background-color: #fffaf0;">
                     <div class="card-body p-3 d-flex align-items-center gap-3">
-                        <div class="bg-success rounded-circle p-2 text-white d-flex align-items-center justify-content-center" style="width: 42px; height: 42px;">
+                        <div class="rounded-circle p-2 text-white d-flex align-items-center justify-content-center" style="width: 42px; height: 42px; background-color: #ffc107;">
                             <i class="bi bi-gift-fill fs-5"></i>
                         </div>
 
                         <div>
-                            <h6 class="fw-bold text-success mb-1">Quà tặng ưu đãi đi kèm</h6>
-                            <p class="text-secondary small mb-0 fw-medium">@Model.GiftInfo</p>
+                            <h6 class="fw-bold mb-1" style="color: #b06000;">Quà tặng ưu đãi đi kèm</h6>
+                            <p class="text-dark small mb-0 fw-medium">@Model.GiftInfo</p>
                         </div>
                     </div>
                 </div>

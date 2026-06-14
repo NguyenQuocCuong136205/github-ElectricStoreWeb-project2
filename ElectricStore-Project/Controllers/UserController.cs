@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using ElectricStore_Project.DTOs.Login;
 using ElectricStore_Project.DTOs.Registers;
+using ElectricStore_Project.DTOs.Customers;
 using ElectricStore_Project.Services.Users;
 using ElectricStore_Project.Services.Carts;
 using Microsoft.AspNetCore.Authentication;
@@ -131,6 +132,30 @@ namespace ElectricStore_Project.Controllers
             }
 
             return View(user);
+        }
+
+        [HttpPost]
+        [Authorize]
+        public async Task<IActionResult> UpdateProfile([FromBody] UpdateProfileRequestDTO request)
+        {
+            if (request == null)
+            {
+                return Json(new { success = false, message = "Yêu cầu không hợp lệ." });
+            }
+
+            var userIdClaim = User.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            if (string.IsNullOrEmpty(userIdClaim) || !int.TryParse(userIdClaim, out int loggedInUserId) || loggedInUserId != request.UserId)
+            {
+                return Json(new { success = false, message = "Yêu cầu không hợp lệ hoặc bạn không có quyền thực hiện hành động này." });
+            }
+
+            var result = await _userService.UpdateProfileAsync(request.UserId, request.FullName, request.Email, request.Phone);
+            if (result.Success)
+            {
+                return Json(new { success = true, message = "Cập nhật thông tin tài khoản thành công." });
+            }
+
+            return Json(new { success = false, message = result.ErrorMessage ?? "Có lỗi xảy ra khi cập nhật thông tin." });
         }
     }
 }

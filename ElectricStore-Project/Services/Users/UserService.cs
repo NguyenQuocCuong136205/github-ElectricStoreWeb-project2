@@ -220,5 +220,81 @@ namespace ElectricStore_Project.Services.Users
             await _cache.RemoveAsync(cacheKey);
             Console.WriteLine($"===> [CACHE INVALIDATED] Đã xóa cache thành công cho key: '{cacheKey}'");
         }
+
+        public async Task<UpdateProfileResultDTO> UpdateProfileAsync(int userId, string? fullName, string? email, string? phone)
+        {
+            var user = await _customerRepository.GetCustomerByIdAsync(userId);
+            if (user == null)
+            {
+                return new UpdateProfileResultDTO { Success = false, ErrorMessage = "Không tìm thấy người dùng." };
+            }
+
+            if (fullName != null)
+            {
+                var trimmedName = fullName.Trim();
+                if (string.IsNullOrWhiteSpace(trimmedName))
+                {
+                    return new UpdateProfileResultDTO { Success = false, ErrorMessage = "Tên không được để trống." };
+                }
+                user.FullName = trimmedName;
+            }
+
+            if (email != null)
+            {
+                var trimmedEmail = email.Trim();
+                if (string.IsNullOrWhiteSpace(trimmedEmail))
+                {
+                    return new UpdateProfileResultDTO { Success = false, ErrorMessage = "Email không được để trống." };
+                }
+
+                if (!Regex.IsMatch(trimmedEmail, @"^[^@\s]+@[^@\s]+\.[^@\s]+$"))
+                {
+                    return new UpdateProfileResultDTO { Success = false, ErrorMessage = "Email không đúng định dạng!" };
+                }
+
+                if (!trimmedEmail.Equals(user.Email, StringComparison.OrdinalIgnoreCase))
+                {
+                    var existingUser = await _customerRepository.GetCustomerByEmailAsync(trimmedEmail);
+                    if (existingUser != null && existingUser.Id != userId)
+                    {
+                        return new UpdateProfileResultDTO { Success = false, ErrorMessage = "Email đã được sử dụng bởi tài khoản khác!" };
+                    }
+                    user.Email = trimmedEmail;
+                }
+            }
+
+            if (phone != null)
+            {
+                var trimmedPhone = phone.Trim();
+                if (string.IsNullOrWhiteSpace(trimmedPhone))
+                {
+                    return new UpdateProfileResultDTO { Success = false, ErrorMessage = "Số điện thoại không được để trống." };
+                }
+
+                if (!Regex.IsMatch(trimmedPhone, @"^[0-9]{10,11}$"))
+                {
+                    return new UpdateProfileResultDTO { Success = false, ErrorMessage = "Số điện thoại không đúng định dạng (10-11 chữ số)!" };
+                }
+
+                if (trimmedPhone != user.Phone)
+                {
+                    var existingUser = await _customerRepository.GetCustomerByPhoneAsync(trimmedPhone);
+                    if (existingUser != null && existingUser.Id != userId)
+                    {
+                        return new UpdateProfileResultDTO { Success = false, ErrorMessage = "Số điện thoại đã được sử dụng bởi tài khoản khác!" };
+                    }
+                    user.Phone = trimmedPhone;
+                }
+            }
+
+            bool isSaved = await _customerRepository.UpdateCustomerAsync(user);
+            if (!isSaved)
+            {
+                return new UpdateProfileResultDTO { Success = false, ErrorMessage = "Cập nhật thất bại. Vui lòng thử lại!" };
+            }
+
+            await ClearUserProfileCacheAsync(userId);
+            return new UpdateProfileResultDTO { Success = true };
+        }
     }
 }

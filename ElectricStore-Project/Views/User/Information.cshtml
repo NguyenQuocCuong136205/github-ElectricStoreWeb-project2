@@ -238,15 +238,34 @@
                 <!-- Card 1: THÔNG TIN CÁ NHÂN -->
                 <div class="info-card">
                     <div class="card-sec-title">Thông tin cá nhân</div>
-                    <div class="d-flex align-items-center flex-wrap fs-6 white-space: pre-line;">
-                        <ul>
-                            <li class="fw-medium text-dark">Tên: @Model.UserName</li>
-                            <li class="fw-medium text-dark">Email: @Model.UserEmail</li>
-                            <li class="fw-medium text-dark">Số điện thoại: @Model.UserPhoneNumber</li>
-                        </ul>
-                        @* <a href="#" class="edit-link ms-3">
-                            <i class="bi bi-pencil"></i> Sửa
-                        </a> *@
+                    <div class="profile-info-list fs-6">
+                        <div class="d-flex justify-content-between align-items-center py-3 border-bottom">
+                            <div>
+                                <span class="fw-semibold text-secondary me-2">Tên:</span>
+                                <span class="text-dark fw-medium" id="profileName">@Model.UserName</span>
+                            </div>
+                            <button class="btn btn-link p-0 text-primary btn-edit-profile-trigger" data-type="name" data-value="@Model.UserName" title="Chỉnh sửa tên">
+                                <i class="bi bi-pencil-square fs-5"></i>
+                            </button>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center py-3 border-bottom">
+                            <div>
+                                <span class="fw-semibold text-secondary me-2">Email:</span>
+                                <span class="text-dark fw-medium" id="profileEmail">@Model.UserEmail</span>
+                            </div>
+                            <button class="btn btn-link p-0 text-primary btn-edit-profile-trigger" data-type="email" data-value="@Model.UserEmail" title="Chỉnh sửa email">
+                                <i class="bi bi-pencil-square fs-5"></i>
+                            </button>
+                        </div>
+                        <div class="d-flex justify-content-between align-items-center py-3">
+                            <div>
+                                <span class="fw-semibold text-secondary me-2">Số điện thoại:</span>
+                                <span class="text-dark fw-medium" id="profilePhone">@Model.UserPhoneNumber</span>
+                            </div>
+                            <button class="btn btn-link p-0 text-primary btn-edit-profile-trigger" data-type="phone" data-value="@Model.UserPhoneNumber" title="Chỉnh sửa số điện thoại">
+                                <i class="bi bi-pencil-square fs-5"></i>
+                            </button>
+                        </div>
                     </div>
                 </div>
 
@@ -351,16 +370,278 @@
         </div>
     </div>
 
+    <!-- Modal Chỉnh sửa Tên -->
+    <div class="modal fade" id="editNameModal" tabindex="-1" aria-labelledby="editNameModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+                <div class="modal-header bg-light border-bottom-0 pb-0" style="border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                    <h5 class="modal-title fw-bold text-dark" id="editNameModalLabel">
+                        <i class="bi bi-pencil-square text-primary me-2"></i>Chỉnh sửa họ và tên
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <form id="editNameForm">
+                        <div class="mb-3">
+                            <label for="editNameInput" class="form-label fw-semibold text-secondary">Họ và tên</label>
+                            <input type="text" class="form-control border-2" id="editNameInput" placeholder="Nhập họ và tên mới..." required style="border-color: #e0e0e0; border-radius: 8px; padding: 10px;" />
+                            <div class="invalid-feedback">
+                                Vui lòng nhập họ và tên hợp lệ.
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary px-4 py-2" data-bs-dismiss="modal" style="border-radius: 8px; font-weight: 600;">Hủy</button>
+                    <button type="button" id="btnUpdateName" class="btn px-4 py-2 text-white btn-primary" style="border-radius: 8px; font-weight: 600; border: none; transition: background-color 0.2s;">
+                        Cập nhật
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Chỉnh sửa Email -->
+    <div class="modal fade" id="editEmailModal" tabindex="-1" aria-labelledby="editEmailModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+                <div class="modal-header bg-light border-bottom-0 pb-0" style="border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                    <h5 class="modal-title fw-bold text-dark" id="editEmailModalLabel">
+                        <i class="bi bi-pencil-square text-primary me-2"></i>Chỉnh sửa địa chỉ Email
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <form id="editEmailForm">
+                        <div class="mb-3">
+                            <label for="editEmailInput" class="form-label fw-semibold text-secondary">Địa chỉ Email</label>
+                            <input type="email" class="form-control border-2" id="editEmailInput" placeholder="Nhập email mới..." required style="border-color: #e0e0e0; border-radius: 8px; padding: 10px;" />
+                            <div class="invalid-feedback">
+                                Vui lòng nhập địa chỉ email hợp lệ.
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary px-4 py-2" data-bs-dismiss="modal" style="border-radius: 8px; font-weight: 600;">Hủy</button>
+                    <button type="button" id="btnUpdateEmail" class="btn px-4 py-2 text-white btn-primary" style="border-radius: 8px; font-weight: 600; border: none; transition: background-color 0.2s;">
+                        Cập nhật
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Chỉnh sửa Số điện thoại -->
+    <div class="modal fade" id="editPhoneModal" tabindex="-1" aria-labelledby="editPhoneModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+            <div class="modal-content border-0 shadow-lg" style="border-radius: 12px;">
+                <div class="modal-header bg-light border-bottom-0 pb-0" style="border-top-left-radius: 12px; border-top-right-radius: 12px;">
+                    <h5 class="modal-title fw-bold text-dark" id="editPhoneModalLabel">
+                        <i class="bi bi-pencil-square text-primary me-2"></i>Chỉnh sửa số điện thoại
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body py-4">
+                    <form id="editPhoneForm">
+                        <div class="mb-3">
+                            <label for="editPhoneInput" class="form-label fw-semibold text-secondary">Số điện thoại</label>
+                            <input type="tel" class="form-control border-2" id="editPhoneInput" placeholder="Nhập số điện thoại mới..." required style="border-color: #e0e0e0; border-radius: 8px; padding: 10px;" />
+                            <div class="invalid-feedback">
+                                Vui lòng nhập số điện thoại hợp lệ (10-11 chữ số).
+                            </div>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer border-top-0 pt-0">
+                    <button type="button" class="btn btn-outline-secondary px-4 py-2" data-bs-dismiss="modal" style="border-radius: 8px; font-weight: 600;">Hủy</button>
+                    <button type="button" id="btnUpdatePhone" class="btn px-4 py-2 text-white btn-primary" style="border-radius: 8px; font-weight: 600; border: none; transition: background-color 0.2s;">
+                        Cập nhật
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Bootstrap JS -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.0/js/bootstrap.bundle.min.js"></script>
 
     <!-- AJAX Script for Adding Address via Modal -->
     <script>
         document.addEventListener("DOMContentLoaded", function () {
+            const userId = document.getElementById("userId").value;
+
+            // === XỬ LÝ SỬA THÔNG TIN CÁ NHÂN ===
+
+            // 1. Họ và tên
+            const editNameModalEl = document.getElementById('editNameModal');
+            const editNameModal = new bootstrap.Modal(editNameModalEl);
+            const editNameInput = document.getElementById("editNameInput");
+            const btnUpdateName = document.getElementById("btnUpdateName");
+
+            document.querySelectorAll(".btn-edit-profile-trigger[data-type='name']").forEach(button => {
+                button.addEventListener("click", function () {
+                    const currentVal = this.getAttribute("data-value");
+                    editNameInput.value = currentVal;
+                    editNameInput.classList.remove("is-invalid");
+                    editNameModal.show();
+                });
+            });
+
+            btnUpdateName.addEventListener("click", async function () {
+                const nameVal = editNameInput.value.trim();
+                if (!nameVal) {
+                    editNameInput.classList.add("is-invalid");
+                    return;
+                }
+                editNameInput.classList.remove("is-invalid");
+
+                btnUpdateName.disabled = true;
+                btnUpdateName.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang cập nhật...';
+
+                try {
+                    const response = await fetch('/User/UpdateProfile', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            userID: parseInt(userId),
+                            fullName: nameVal
+                        })
+                    });
+
+                    const result = await response.json();
+                    if (result.success) {
+                        editNameModal.hide();
+                        alert(result.message || "Cập nhật họ và tên thành công!");
+                        location.reload();
+                    } else {
+                        alert(result.message || "Đã xảy ra lỗi khi cập nhật.");
+                    }
+                } catch (error) {
+                    console.error("Lỗi AJAX cập nhật tên:", error);
+                    alert("Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
+                } finally {
+                    btnUpdateName.disabled = false;
+                    btnUpdateName.innerText = 'Cập nhật';
+                }
+            });
+
+            // 2. Email
+            const editEmailModalEl = document.getElementById('editEmailModal');
+            const editEmailModal = new bootstrap.Modal(editEmailModalEl);
+            const editEmailInput = document.getElementById("editEmailInput");
+            const btnUpdateEmail = document.getElementById("btnUpdateEmail");
+
+            document.querySelectorAll(".btn-edit-profile-trigger[data-type='email']").forEach(button => {
+                button.addEventListener("click", function () {
+                    const currentVal = this.getAttribute("data-value");
+                    editEmailInput.value = currentVal;
+                    editEmailInput.classList.remove("is-invalid");
+                    editEmailModal.show();
+                });
+            });
+
+            btnUpdateEmail.addEventListener("click", async function () {
+                const emailVal = editEmailInput.value.trim();
+                const emailPattern = /^[^@@\s]+@@[^@@\s]+\.[^@@\s]+$/;
+                if (!emailVal || !emailPattern.test(emailVal)) {
+                    editEmailInput.classList.add("is-invalid");
+                    return;
+                }
+                editEmailInput.classList.remove("is-invalid");
+
+                btnUpdateEmail.disabled = true;
+                btnUpdateEmail.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang cập nhật...';
+
+                try {
+                    const response = await fetch('/User/UpdateProfile', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            userID: parseInt(userId),
+                            email: emailVal
+                        })
+                    });
+
+                    const result = await response.json();
+                    if (result.success) {
+                        editEmailModal.hide();
+                        alert(result.message || "Cập nhật Email thành công!");
+                        location.reload();
+                    } else {
+                        alert(result.message || "Đã xảy ra lỗi khi cập nhật.");
+                    }
+                } catch (error) {
+                    console.error("Lỗi AJAX cập nhật email:", error);
+                    alert("Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
+                } finally {
+                    btnUpdateEmail.disabled = false;
+                    btnUpdateEmail.innerText = 'Cập nhật';
+                }
+            });
+
+            // 3. Số điện thoại
+            const editPhoneModalEl = document.getElementById('editPhoneModal');
+            const editPhoneModal = new bootstrap.Modal(editPhoneModalEl);
+            const editPhoneInput = document.getElementById("editPhoneInput");
+            const btnUpdatePhone = document.getElementById("btnUpdatePhone");
+
+            document.querySelectorAll(".btn-edit-profile-trigger[data-type='phone']").forEach(button => {
+                button.addEventListener("click", function () {
+                    const currentVal = this.getAttribute("data-value");
+                    editPhoneInput.value = currentVal;
+                    editPhoneInput.classList.remove("is-invalid");
+                    editPhoneModal.show();
+                });
+            });
+
+            btnUpdatePhone.addEventListener("click", async function () {
+                const phoneVal = editPhoneInput.value.trim();
+                const phonePattern = /^[0-9]{10,11}$/;
+                if (!phoneVal || !phonePattern.test(phoneVal)) {
+                    editPhoneInput.classList.add("is-invalid");
+                    return;
+                }
+                editPhoneInput.classList.remove("is-invalid");
+
+                btnUpdatePhone.disabled = true;
+                btnUpdatePhone.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Đang cập nhật...';
+
+                try {
+                    const response = await fetch('/User/UpdateProfile', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            userID: parseInt(userId),
+                            phone: phoneVal
+                        })
+                    });
+
+                    const result = await response.json();
+                    if (result.success) {
+                        editPhoneModal.hide();
+                        alert(result.message || "Cập nhật số điện thoại thành công!");
+                        location.reload();
+                    } else {
+                        alert(result.message || "Đã xảy ra lỗi khi cập nhật.");
+                    }
+                } catch (error) {
+                    console.error("Lỗi AJAX cập nhật số điện thoại:", error);
+                    alert("Không thể kết nối đến máy chủ. Vui lòng thử lại sau.");
+                } finally {
+                    btnUpdatePhone.disabled = false;
+                    btnUpdatePhone.innerText = 'Cập nhật';
+                }
+            });
             // === XỬ LÝ THÊM ĐỊA CHỈ MỚI ===
             const btnSaveAddress = document.getElementById("btnSaveAddress");
             const newAddressInput = document.getElementById("newAddressInput");
-            const userId = document.getElementById("userId").value;
             const addAddressModalEl = document.getElementById('addAddressModal');
             const addAddressModal = new bootstrap.Modal(addAddressModalEl);
 
